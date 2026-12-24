@@ -7,6 +7,7 @@ their results in the widgets.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from qgis.core import QgsApplication
@@ -28,8 +29,9 @@ from qgis.PyQt.QtWidgets import (
 from ..core import cache_service
 from ..core.export_context import build_export_context
 from ..core.group_service import GroupService
-from ..core.models import ENDPOINT, PRODUCER_PERMISSION
-from ..core.period_service import PeriodValidationError
+from ..core.models import COMMUNITY, ENDPOINT, KEY_ACCESS, PRODUCER_PERMISSION, USER_KEY
+from ..core.period_service import PeriodValidationError, parse_iso
+from ..core.summary_service import build_summary, previous_range, reference_items, view_range
 from ..exporters import csv_exporter, datastore_csv_exporter, xlsx_exporter
 from ..net.api_client import ApiClient
 from ..net.qgis_transport import QgsTransport
@@ -45,6 +47,7 @@ from .period_panel import PeriodPanel
 from .producer_tree_selector import ProducerTreeSelector
 from .progress_dialog import ProgressDialog
 from .settings_dialog import SettingsDialog
+from .summary_widget import SummaryWidget
 
 CACHE_MAX_AGE_SECONDS = 6 * 3600
 
@@ -76,7 +79,7 @@ class MainDialog(QDialog):
         self._active_task = None
         self._active_dialog = None
 
-        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.4.2")
+        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.6.0")
         self.resize(1500, 980)
         root = QVBoxLayout(self)
 
@@ -110,7 +113,7 @@ class MainDialog(QDialog):
         root.addLayout(producer_filters)
 
         self.tabs = QTabWidget()
-        self.consumer_selector = DualSelector("Permissions consommateur disponibles", "Permissions consommateur sélectionnées")
+        self.consumer_selector = DualSelector("Ma consommation, clés et permissions disponibles", "Éléments sélectionnés")
         self.producer_selector = ProducerTreeSelector("Objets producteur et groupes disponibles", "Objets producteur et groupes sélectionnés")
         self.dashboard = DashboardWidget()
         self.datastore_info_tab = DatastoreInfoTab()
@@ -119,7 +122,17 @@ class MainDialog(QDialog):
         self.datastore_info_tab.exportRequested.connect(self._export_datastore_info)
         self.tabs.addTab(self.consumer_selector, "Consommateur")
         self.tabs.addTab(self.producer_selector, "Producteur")
-        self.tabs.addTab(self.dashboard, "Dashboard")
+        self.summary = SummaryWidget()
+        self.summary.viewRequested.connect(self._show_view)
+        self.summary.otherPeriodRequested.connect(lambda: self.tabs.setCurrentWidget(self.producer_selector))
+        self.summary.exportRequested.connect(self._export_xlsx)
+        self.dashboard_tabs = QTabWidget()
+        self.dashboard_tabs.addTab(self.summary, "Synthèse")
+        self.dashboard_tabs.addTab(self.dashboard, "Détails")
+        self.dashboard_tabs.currentChanged.connect(
+            lambda _index: self._update_context_panels_visibility(self.tabs.currentIndex())
+        )
+        self.tabs.addTab(self.dashboard_tabs, "Dashboard")
         self.tabs.addTab(self.datastore_info_tab, "Datastores")
         self.tabs.currentChanged.connect(self._update_context_panels_visibility)
         root.addWidget(self.tabs, 1)
@@ -129,7 +142,7 @@ class MainDialog(QDialog):
         # nothing to do with a time period at all, so the panel (and its
         # "Interroger la sélection" button) would be pure clutter there.
         self.period_panel = PeriodPanel()
-        self.period_panel.runRequested.connect(self._run_query)
+        self.period_panel.runRequested.connect(lambda: self._run_query())
         self.btn_run = self.period_panel.run_button
         root.addWidget(self.period_panel)
 
@@ -160,7 +173,7 @@ class MainDialog(QDialog):
         settings_button.clicked.connect(self._open_settings)
         glossary_button = QPushButton("Glossaire / Aide…")
         glossary_button.clicked.connect(self._open_glossary)
-        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
         bottom = QHBoxLayout()
         bottom.addWidget(settings_button)
@@ -182,6 +195,16 @@ class MainDialog(QDialog):
     # -- catalog loading --------------------------------------------------
     def _client(self) -> ApiClient | None:
         authcfg = settings_store.get_authcfg()
+        if authcfg and authcfg not in QgsApplication.authManager().availableAuthMethodConfigs():
+            QMessageBox.warning(
+                self, "Authentification",
+                f"La configuration OAuth2 enregistrée ({authcfg}) n'existe plus dans QGIS (supprimée ou "
+                "recréée). Choisissez-en une autre.",
+            )
+            self._open_settings()
+            authcfg = settings_store.get_authcfg()
+            if authcfg not in QgsApplication.authManager().availableAuthMethodConfigs():
+                return None
         if not authcfg:
             QMessageBox.warning(self, "Authentification", "Configurez d'abord une configuration OAuth2 (bouton « Configurer OAuth2… »).")
             return None
@@ -223,13 +246,13 @@ class MainDialog(QDialog):
         if status not in (401, 403):
             QMessageBox.critical(self, title, message)
             return
-        box = QMessageBox(QMessageBox.Critical, title, message, parent=self)
+        box = QMessageBox(QMessageBox.Icon.Critical, title, message, parent=self)
         box.setInformativeText(
             "Votre authentification OAuth2 semble expirée ou invalide. Reconfigurez-la, ou "
             "réautorisez-la depuis les paramètres d'authentification de QGIS (icône crayon)."
         )
-        open_settings_button = box.addButton("Configurer OAuth2…", QMessageBox.ActionRole)
-        box.addButton(QMessageBox.Close)
+        open_settings_button = box.addButton("Configurer OAuth2…", QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
         box.exec()
         if box.clickedButton() is open_settings_button:
             self._open_settings()
@@ -259,7 +282,7 @@ class MainDialog(QDialog):
                 QMessageBox.information(self, "Datastores", "Aucun datastore accessible sur ce compte.")
                 return
             selection = DatastoreSelectionDialog(refs, settings_store.get_selected_datastore_ids(), self)
-            if selection.exec() != QDialog.Accepted:
+            if selection.exec() != QDialog.DialogCode.Accepted:
                 return
             selected_ids = selection.selected_ids()
             if not selected_ids:
@@ -365,7 +388,7 @@ class MainDialog(QDialog):
             if QMessageBox.question(
                 self, "Cache",
                 f"Le cache local date du {catalog.loaded_at} et peut être obsolète. L'utiliser quand même ?",
-            ) != QMessageBox.Yes:
+            ) != QMessageBox.StandardButton.Yes:
                 return
         self._apply_catalog(catalog)
 
@@ -383,7 +406,10 @@ class MainDialog(QDialog):
             f"{len(catalog.items)} objet(s) chargé(s) "
             f"({len(catalog.offerings())} offering(s), "
             f"{sum(1 for i in catalog.items if i.kind == ENDPOINT)} endpoint(s), "
-            f"{sum(1 for i in catalog.items if i.kind == PRODUCER_PERMISSION)} permission(s) producteur)"
+            f"{sum(1 for i in catalog.items if i.kind == PRODUCER_PERMISSION)} permission(s) producteur, "
+            f"{sum(1 for i in catalog.items if i.kind == COMMUNITY)} communauté(s), "
+            f"{sum(1 for i in catalog.items if i.kind == USER_KEY)} clé(s), "
+            f"{sum(1 for i in catalog.items if i.kind == KEY_ACCESS)} accès)"
             f"{' — chargé depuis le cache' if catalog.from_cache else ''}."
         )
         if catalog.errors:
@@ -415,7 +441,9 @@ class MainDialog(QDialog):
     def _update_context_panels_visibility(self, index: int) -> None:
         current = self.tabs.widget(index)
         self.period_panel.setVisible(current in (self.consumer_selector, self.producer_selector))
-        self.exports_widget.setVisible(current is not self.datastore_info_tab)
+        # The Synthèse has its own export button.
+        on_summary = current is self.dashboard_tabs and self.dashboard_tabs.currentWidget() is self.summary
+        self.exports_widget.setVisible(current is not self.datastore_info_tab and not on_summary)
 
     # -- groups -------------------------------------------------------------
     def _open_group_editor(self) -> None:
@@ -451,7 +479,12 @@ class MainDialog(QDialog):
                     expanded.append(member)
         return expanded
 
-    def _run_query(self) -> None:
+    def _show_view(self, view: str, offset: int) -> None:
+        """Week / month / quarter / year buttons of the Synthèse."""
+        self.period_panel.set_range(*view_range(view, offset, datetime.now(timezone.utc)))
+        self._run_query(view, offset)
+
+    def _run_query(self, view: "str | None" = None, offset: int = -1) -> None:
         if self._active_task is not None:
             QMessageBox.information(
                 self, "Opération en cours",
@@ -473,13 +506,21 @@ class MainDialog(QDialog):
         if client is None:
             return
 
-        task = StatsQueryTask(client, items, config.requested_start, config.requested_end, config.details_requested)
+        catalog_items = self.catalog.items if self.catalog else []
+        window = previous_range(
+            parse_iso(config.requested_start), parse_iso(config.requested_end), view, offset, datetime.now(timezone.utc)
+        )
+        task = StatsQueryTask(
+            client, items, config.requested_start, config.requested_end, config.details_requested,
+            summary_request=(reference_items(items, catalog_items), window, config),
+        )
         dialog = ProgressDialog("Interrogation des statistiques d'usage", task, self)
 
         def on_finished(results):
             self._finish_task()
             dialog.accept()
-            auth_failures = [r for r in results if r.http_status in (401, 403)]
+            # 403 is a per-object refusal (e.g. a community you cannot read), not a dead token.
+            auth_failures = [r for r in results if r.http_status == 401]
             if results and len(auth_failures) == len(results):
                 self._show_operation_error(
                     "Interrogation", f"Les {len(results)} objet(s) interrogé(s) ont échoué : {auth_failures[0].message}",
@@ -489,6 +530,13 @@ class MainDialog(QDialog):
             self.results = results
             self.period_config = config
             self.dashboard.set_data(self.results, self.groups, self.period_config)
+            context = task.context
+            self.summary.set_summary(
+                build_summary(results, context.references, context.previous, context.rollups,
+                              config, catalog_items, view),
+                config, view, offset,
+            )
+            self.tabs.setCurrentWidget(self.dashboard_tabs)
             missing = sum(1 for r in self.results if r.status == "with_usage" and not r.points and config.details_requested)
             self.status_label.setText(
                 f"Période {config.duration_days} jour(s) · {len(self.results)} réponse(s) obtenue(s) "

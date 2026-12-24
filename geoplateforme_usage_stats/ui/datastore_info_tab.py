@@ -82,11 +82,11 @@ class DatastoreInfoTab(QWidget):
         # real width from resizeColumnToContents() once populated, instead of
         # a cramped default that made their header labels wrap onto two lines
         # and overlap the row below.
-        header.setSectionResizeMode(1, QHeaderView.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setStretchLastSection(False)
         header.setMinimumSectionSize(60)
-        self.table.setSelectionBehavior(QTableWidget.SelectRows)
-        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.itemSelectionChanged.connect(self._show_detail_for_current_row)
         root.addWidget(self.table, 2)
@@ -96,7 +96,7 @@ class DatastoreInfoTab(QWidget):
         self.detail_tree.setColumnCount(len(DETAIL_COLUMNS))
         self.detail_tree.setHeaderLabels(DETAIL_COLUMNS)
         self.detail_tree.setAlternatingRowColors(True)
-        self.detail_tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.detail_tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         root.addWidget(self.detail_tree, 3)
 
     # -- populating ---------------------------------------------------------
@@ -109,9 +109,9 @@ class DatastoreInfoTab(QWidget):
             row = self.table.rowCount()
             self.table.insertRow(row)
             check_item = QTableWidgetItem()
-            check_item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
-            check_item.setCheckState(Qt.Unchecked)
-            check_item.setData(Qt.UserRole, ref.datastore_id)
+            check_item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
+            check_item.setCheckState(Qt.CheckState.Unchecked)
+            check_item.setData(Qt.ItemDataRole.UserRole, ref.datastore_id)
             self.table.setItem(row, 0, check_item)
             self.table.setItem(row, 1, QTableWidgetItem(ref.name))
             self.table.setItem(row, 2, QTableWidgetItem(ref.technical_name))
@@ -133,7 +133,7 @@ class DatastoreInfoTab(QWidget):
             self._infos_by_id[info.datastore_id] = info
         errors_by_id = {e.datastore_id: e for e in errors}
         for row in range(self.table.rowCount()):
-            datastore_id = self.table.item(row, 0).data(Qt.UserRole)
+            datastore_id = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
             info = self._infos_by_id.get(datastore_id)
             if info is not None:
                 self.table.item(row, 3).setText("Actif" if info.active else "Inactif")
@@ -157,7 +157,7 @@ class DatastoreInfoTab(QWidget):
             self.table.setRowHidden(row, bool(needle and needle not in name and needle not in technical))
 
     def _set_all_checked(self, checked: bool) -> None:
-        state = Qt.Checked if checked else Qt.Unchecked
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         for row in range(self.table.rowCount()):
             if not self.table.isRowHidden(row):
                 self.table.item(row, 0).setCheckState(state)
@@ -168,14 +168,14 @@ class DatastoreInfoTab(QWidget):
 
     def _refresh_count(self) -> None:
         total = self.table.rowCount()
-        checked = sum(1 for row in range(total) if self.table.item(row, 0).checkState() == Qt.Checked)
+        checked = sum(1 for row in range(total) if self.table.item(row, 0).checkState() == Qt.CheckState.Checked)
         self.count_label.setText(f"{checked} datastore(s) coché(s) sur {total}")
 
     def checked_refs(self) -> list:
         refs = []
         for row in range(self.table.rowCount()):
-            if self.table.item(row, 0).checkState() == Qt.Checked:
-                datastore_id = self.table.item(row, 0).data(Qt.UserRole)
+            if self.table.item(row, 0).checkState() == Qt.CheckState.Checked:
+                datastore_id = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
                 ref = self._refs_by_id.get(datastore_id)
                 if ref is not None:
                     refs.append(ref)
@@ -201,7 +201,7 @@ class DatastoreInfoTab(QWidget):
     def _make_row(self, name: str, type_: str, used_text: str, quota_text: str, detail_text: str, pct=None, bold: bool = False) -> QTreeWidgetItem:
         item = QTreeWidgetItem([name, type_, used_text, quota_text, detail_text])
         for col in (2, 3, 4):
-            item.setTextAlignment(col, Qt.AlignRight | Qt.AlignVCenter)
+            item.setTextAlignment(col, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         if bold:
             for col in range(len(DETAIL_COLUMNS)):
                 font = item.font(col)
@@ -218,7 +218,7 @@ class DatastoreInfoTab(QWidget):
         row = self.table.currentRow()
         if row < 0:
             return
-        datastore_id = self.table.item(row, 0).data(Qt.UserRole)
+        datastore_id = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
         info = self._infos_by_id.get(datastore_id)
         if info is None:
             return

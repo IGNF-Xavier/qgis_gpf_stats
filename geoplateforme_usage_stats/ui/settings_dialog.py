@@ -11,7 +11,7 @@ class SettingsDialog(QDialog):
         # Window-modal, not application-modal: blocks only its own parent
         # window (this plugin's window, or QGIS's main window if opened
         # directly from the menu) - never the rest of QGIS.
-        self.setWindowModality(Qt.WindowModal)
+        self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setWindowTitle("Configurer l'authentification OAuth2")
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(
@@ -21,7 +21,7 @@ class SettingsDialog(QDialog):
         self.auth = QgsAuthConfigSelect(self)
         self.auth.setConfigId(settings_store.get_authcfg())
         layout.addWidget(self.auth)
-        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)

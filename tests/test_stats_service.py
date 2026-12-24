@@ -1,6 +1,6 @@
 from geoplateforme_usage_stats.core.models import CatalogItem, OFFERING, STATUS_ERROR, STATUS_NOT_CONNECTED, STATUS_WITH_USAGE, STATUS_WITHOUT_USAGE
 from geoplateforme_usage_stats.net.api_client import TransportResponse
-from geoplateforme_usage_stats.net.stats_service import fetch_many, fetch_stats
+from geoplateforme_usage_stats.net.stats_service import PAGE_SIZE, fetch_many, fetch_stats
 
 ITEM = CatalogItem(
     kind=OFFERING,
@@ -16,7 +16,7 @@ ITEM = CatalogItem(
 def test_fetch_stats_with_usage_and_pagination(fake_transport, api_client):
     pages = {
         1: {"total": {"hits": 30, "data_transfer": 12345, "begin_date": "2026-08-01T00:00:00.000Z", "end_date": "2026-08-20T00:00:00.000Z"},
-            "details": [{"begin_date": "2026-08-01T00:00:00.000Z", "end_date": "2026-08-01T23:59:59.000Z", "hits": 10, "data_transfer": 100}] * 50},
+            "details": [{"begin_date": "2026-08-01T00:00:00.000Z", "end_date": "2026-08-01T23:59:59.000Z", "hits": 10, "data_transfer": 100}] * PAGE_SIZE},
         2: {"details": [{"begin_date": "2026-08-02T00:00:00.000Z", "end_date": "2026-08-02T23:59:59.000Z", "hits": 5, "data_transfer": 50}] * 10},
     }
 
@@ -29,7 +29,7 @@ def test_fetch_stats_with_usage_and_pagination(fake_transport, api_client):
     assert result.status == STATUS_WITH_USAGE
     assert result.hits == 30
     assert result.data_transfer == 12345
-    assert len(result.points) == 60
+    assert len(result.points) == PAGE_SIZE + 10
     assert fake_transport.call_count(ITEM.stats_path) == 2
 
 

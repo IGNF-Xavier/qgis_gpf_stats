@@ -1,4 +1,4 @@
-# Architecture — 7.4.2
+# Architecture — 7.6.0
 
 ## Objectif de la réécriture
 
@@ -10,7 +10,7 @@ La version 6.1.0 tenait dans 3 fichiers (`main.py` 236 lignes, `plugin.py`, `xls
 geoplateforme_usage_stats/
 ├── core/            pur Python, sans Qt ni QGIS — testable avec pytest seul
 │   ├── models.py            dataclasses (CatalogItem, Group, StatsResult, PeriodConfig, SeriesRow, ...)
-│   ├── period_service.py    préréglages de période, ISO, éligibilité du pas fin
+│   ├── period_service.py    préréglages de période, ISO, pas de temps fourni par l'API
 │   ├── group_service.py     CRUD groupes, persistance (via un GroupStore injecté), migration 6.1.0
 │   ├── cache_service.py     cache catalogue horodaté (via un CacheStore injecté)
 │   ├── coverage_service.py  classification de couverture temporelle (section 4)
@@ -53,6 +53,8 @@ geoplateforme_usage_stats/
 ├── vendor/           openpyxl + et_xmlfile vendorisés (repli si openpyxl absent du système)
 ├── plugin.py, __init__.py, metadata.txt
 ```
+
+Depuis la 7.6.0 : `core/summary_service.py` et `core/formatting.py` (données de la synthèse), `net/summary_queries.py` (requêtes complémentaires : référence, période précédente, agrégats journaliers), `ui/summary_widget.py` et `charts/summary_charts.py` (dessin `QPainter`, sans Qt Charts). La documentation publiée est dans `site_docs/` (MkDocs, déployée sur `gh-pages`).
 
 ## Pourquoi cette séparation
 

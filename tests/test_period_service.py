@@ -26,10 +26,11 @@ def test_previous_month_preset():
     assert end.month == 8 and end.day == 31
 
 
-def test_fine_step_allowed_boundaries():
-    assert ps.fine_step_allowed(30) is True
-    assert ps.fine_step_allowed(31) is False
-    assert ps.fine_step_allowed(0) is True
+def test_fine_step_depends_on_the_age_of_the_start_date():
+    now = datetime(2026, 12, 24, 8, tzinfo=timezone.utc)
+    assert ps.has_fine_step(datetime(2026, 12, 23, tzinfo=timezone.utc), now) is True
+    assert ps.has_fine_step(datetime(2026, 11, 24, 8, tzinfo=timezone.utc), now) is True
+    assert ps.has_fine_step(datetime(2026, 11, 1, tzinfo=timezone.utc), now) is False
 
 
 def test_resolve_grain_auto():
@@ -38,24 +39,17 @@ def test_resolve_grain_auto():
     assert ps.resolve_grain("week", 90) == "week"
 
 
-def test_build_period_config_rejects_fine_step_over_limit():
-    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    end = datetime(2026, 3, 1, tzinfo=timezone.utc)
-    with pytest.raises(ps.PeriodValidationError):
-        ps.build_period_config("custom", start, end, True, True, "auto")
-
-
 def test_build_period_config_rejects_inverted_range():
     start = datetime(2026, 3, 1, tzinfo=timezone.utc)
     end = datetime(2026, 1, 1, tzinfo=timezone.utc)
     with pytest.raises(ps.PeriodValidationError):
-        ps.build_period_config("custom", start, end, True, False, "auto")
+        ps.build_period_config("custom", start, end, True, "auto")
 
 
 def test_build_period_config_happy_path():
     start = datetime(2026, 8, 23, tzinfo=timezone.utc)
     end = datetime(2026, 9, 22, tzinfo=timezone.utc)
-    config = ps.build_period_config("last30", start, end, True, False, "auto")
+    config = ps.build_period_config("last30", start, end, True, "auto")
     assert config.duration_days == 30
     assert config.analysis_grain == "day"
     assert config.requested_start.endswith("Z")

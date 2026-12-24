@@ -30,7 +30,10 @@ GRAIN_CHOICES = (
     ("month", "Mois"),
 )
 
-FINE_STEP_MAX_DAYS = 30
+# Observed on the Stats API: the detail step is chosen by the server from the
+# age of the start date (5 minutes for recent data, one point per day beyond),
+# whatever the length of the period. There is no parameter to request it.
+FINE_STEP_MAX_AGE = timedelta(days=30, hours=1)
 ISO_FORMAT = "%Y-%m-%dT%H:%M:%S.%f"
 
 
@@ -85,8 +88,8 @@ def duration_days(start: datetime, end: datetime) -> int:
     return max(0, int((end - start).total_seconds() // 86400))
 
 
-def fine_step_allowed(duration: int, max_days: int = FINE_STEP_MAX_DAYS) -> bool:
-    return 0 <= duration <= max_days
+def has_fine_step(start: datetime, now: Optional[datetime] = None) -> bool:
+    return (now or datetime.now(timezone.utc)) - start <= FINE_STEP_MAX_AGE
 
 
 def resolve_grain(grain_choice: str, duration: int) -> str:
@@ -108,22 +111,18 @@ def build_period_config(
     start: datetime,
     end: datetime,
     details_requested: bool,
-    fine_requested: bool,
     grain_choice: str,
+    now: Optional[datetime] = None,
 ) -> PeriodConfig:
     if start >= end:
         raise PeriodValidationError("La date de début doit précéder la date de fin.")
     duration = duration_days(start, end)
-    if fine_requested and not fine_step_allowed(duration):
-        raise PeriodValidationError(
-            f"Le pas fin de cinq minutes est réservé aux périodes de {FINE_STEP_MAX_DAYS} jours au plus."
-        )
     return PeriodConfig(
         preset=preset,
         requested_start=iso(start),
         requested_end=iso(end),
         duration_days=duration,
         details_requested=bool(details_requested),
-        fine_requested=bool(fine_requested),
+        fine_step=has_fine_step(start, now),
         analysis_grain=resolve_grain(grain_choice, duration),
     )

@@ -17,8 +17,21 @@ class QgsGroupStore:
         QgsSettings().setValue(key, value)
 
 
+GEOPLATEFORME_AUTH_NAME = "geoplateforme_cfg"
+
+
 def get_authcfg() -> str:
-    return str(QgsSettings().value(AUTH_KEY, "") or "")
+    """The saved configuration id, or the Géoplateforme plugin's one when the
+    saved id is gone: that plugin recreates ``geoplateforme_cfg`` under a new id."""
+    saved = str(QgsSettings().value(AUTH_KEY, "") or "")
+    configs = QgsApplication.authManager().availableAuthMethodConfigs()
+    if not saved or saved in configs:
+        return saved
+    for authcfg, config in configs.items():
+        if config.name() == GEOPLATEFORME_AUTH_NAME and config.method() == "OAuth2":
+            set_authcfg(authcfg)
+            return authcfg
+    return saved
 
 
 def set_authcfg(authcfg: str) -> None:

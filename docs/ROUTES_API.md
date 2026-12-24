@@ -28,6 +28,17 @@ Base : `https://data.geopf.fr/api`. Toutes les requêtes passent par le gestionn
 
 Cette route est nettement plus lente que les autres (10 à 30 secondes observées en production), probablement parce que le serveur agrège l'usage de stockage à la volée ; il n'existe pas de variante allégée. Chaque appel est donc déclenché explicitement, datastore par datastore, et jamais en boucle automatique sur l'ensemble du compte.
 
+## Compte, clés et communautés
+
+| Route | Usage |
+|---|---|
+| `GET /users/me/keys` | Clés de l'utilisateur (seuls `_id`, `name`, `type` sont lus) |
+| `GET /users/me/keys/{key}/accesses` | Accès d'une clé (offre et permission) |
+| `GET /users/me/stats` | Consommation de l'utilisateur, tous services |
+| `GET /users/me/keys/{key}/stats` | Consommation d'une clé |
+| `GET /users/me/keys/{key}/accesses/{access}/stats` | Consommation d'un accès |
+| `GET /communities/{community}/stats` | Total d'une communauté (403 si non autorisé) |
+
 ## Statistiques
 
 | Route | Usage |
@@ -36,7 +47,16 @@ Cette route est nettement plus lente que les autres (10 à 30 secondes observée
 | `GET /datastores/{datastore}/offerings/{offering}/stats` | Statistiques d'un offering |
 | `GET /datastores/{datastore}/endpoints/{endpoint}/stats` | Statistiques d'un endpoint |
 
-Chaque route Stats est appelée avec les paramètres `start`, `end`, `details` (`true`/`false`), `page`, `limit=50`, jusqu'à épuisement de la pagination (`x-total-count` si présent, sinon page incomplète).
+Chaque route Stats est appelée avec les paramètres `start`, `end`, `details` (`true`/`false`), `page`, `limit=1000`, jusqu'à une page incomplète.
+
+La spécification de l'API Stats (version 2.21.1) est publiée sur `https://data.geopf.fr/api/stats/v3/api-docs`, à part de celle de l'API Entrepôt. Comportements observés le 2026-12-24, non documentés :
+
+- le détail est au pas de 5 minutes si `start` a moins de 30 jours environ, journalier sinon ;
+- une période ancienne allant jusqu'à aujourd'hui est interrogée en deux fenêtres, les 29 derniers jours à partir des données de 5 minutes ;
+- la synthèse relit les agrégats journaliers des offres (fenêtre de 40 jours) pour les comparer aux données de 5 minutes, et interroge la période précédente sans détail ;
+- `limit` sans `page` peut répondre 400.
+
+Non exploitées : les routes `/organizations/{organization}/…/stats` (l'identifiant d'organisation n'est pas fourni par `/users/me`), `/communities/{community}/permissions/{permission}/stats` et `/administrator/…` (réservées aux administrateurs).
 
 ## Correction apportée par rapport à la version 6.1.0
 

@@ -19,7 +19,7 @@ from qgis.PyQt.QtWidgets import (
 from ..charts.chart_widgets import make_bar_chart, make_line_chart, make_multi_line_chart, make_pie_chart
 from ..core import aggregation_service, dashboard_service
 from ..core.coverage_service import assess_coverage
-from ..core.models import OFFERING
+from ..core.models import ACCOUNT_KIND_LABELS, ACCOUNT_KINDS, OFFERING
 from ..exporters.xlsx_exporter import human_bytes
 
 LEVEL_CHOICES = (
@@ -28,15 +28,15 @@ LEVEL_CHOICES = (
     ("consumer_permission", "Permissions consommateur"),
     ("producer_permission", "Permissions producteur"),
     ("user_group", "Groupes utilisateur"),
-)
+) + tuple(ACCOUNT_KIND_LABELS.items())
 GRAIN_CHOICES = (("day", "Jour"), ("week", "Semaine"), ("month", "Mois"))
 METRIC_CHOICES = (("hits", "Hits"), ("data_transfer", "Volume transféré"))
 
 # Which filters make sense for which level: a permission has no single datastore
 # to speak of at the consumer side, permissions/groups have no single service_type,
 # and the group filter only means anything once "Groupes utilisateur" is selected.
-LEVELS_WITH_DATASTORE_FILTER = {"offering", "endpoint", "producer_permission"}
-LEVELS_WITH_SERVICE_TYPE_FILTER = {"offering", "endpoint"}
+LEVELS_WITH_DATASTORE_FILTER = {"offering", "endpoint", "producer_permission", "community"}
+LEVELS_WITH_SERVICE_TYPE_FILTER = {"offering", "endpoint", "key_access"}
 
 
 class DashboardWidget(QWidget):
@@ -47,7 +47,7 @@ class DashboardWidget(QWidget):
         self._period = None
 
         root = QVBoxLayout(self)
-        controls = QHBoxLayout()
+        controls = QGridLayout()
         # Populated in set_data() with only the levels actually queried -
         # picking "Endpoints" should never be possible if nothing but
         # offerings was interrogated.
@@ -62,16 +62,21 @@ class DashboardWidget(QWidget):
         self.datastore_combo = QComboBox()
         self.service_type_combo = QComboBox()
 
-        for label_text, widget in (
+        for index, (label_text, widget) in enumerate((
             ("Niveau d'analyse", self.level_combo),
             ("Métrique", self.metric_combo),
             ("Regroupement", self.grain_combo),
             ("Groupe", self.group_combo),
             ("Datastore", self.datastore_combo),
             ("Type de service", self.service_type_combo),
-        ):
-            controls.addWidget(QLabel(label_text))
-            controls.addWidget(widget)
+        )):
+            # Three per row, so that the window can stay narrow.
+            row, column = divmod(index, 3)
+            widget.setMinimumContentsLength(12)
+            widget.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            controls.addWidget(QLabel(label_text), row, 2 * column)
+            controls.addWidget(widget, row, 2 * column + 1)
+            controls.setColumnStretch(2 * column + 1, 1)
         root.addLayout(controls)
 
         for combo in (self.level_combo, self.metric_combo, self.grain_combo, self.group_combo, self.datastore_combo, self.service_type_combo):
@@ -99,7 +104,7 @@ class DashboardWidget(QWidget):
         root.addWidget(scroll, 1)
 
         self._placeholder = QLabel("Interrogez une sélection pour alimenter le dashboard.")
-        self._placeholder.setAlignment(Qt.AlignCenter)
+        self._placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         root.addWidget(self._placeholder)
         self.kpi_box.setVisible(False)
         scroll.setVisible(False)
@@ -264,6 +269,17 @@ class DashboardWidget(QWidget):
             ),
             1, 0,
         )
+        if level in ACCOUNT_KINDS:
+            periods, values_by_label = dashboard_service.grouped_time_evolution(level_rows, metric, top_n=15)
+            self.chart_layout.addWidget(
+                self._chart_with_caption(
+                    make_multi_line_chart(periods, values_by_label, f"Évolution par objet ({metric_label})", metric_label),
+                    f"Une ligne par objet du niveau « {level_label} », limité aux 15 plus gros.",
+                ),
+                7, 0, 1, 2,
+            )
+        if not offering_results:
+            return  # the charts below are all computed from offerings
         self.chart_layout.addWidget(
             self._chart_with_caption(
                 make_bar_chart(dashboard_service.ranking(datastore_rows, metric, top_n=None), "Répartition par datastore"),
@@ -383,6 +399,7 @@ class DashboardWidget(QWidget):
             ("Routes non raccordées", kpi.routes_not_connected),
             ("Période demandée", f"{kpi.requested_period_start} → {kpi.requested_period_end} ({kpi.duration_days} j.)"),
         ]
-        for row, (label_text, value) in enumerate(fields):
-            self.kpi_layout.addWidget(QLabel(f"<b>{label_text}</b>"), row, 0)
-            self.kpi_layout.addWidget(QLabel(str(value)), row, 1)
+        for index, (label_text, value) in enumerate(fields):
+            row, column = divmod(index, 2)
+            self.kpi_layout.addWidget(QLabel(f"<b>{label_text}</b>"), row, 2 * column)
+            self.kpi_layout.addWidget(QLabel(str(value)), row, 2 * column + 1)

@@ -51,7 +51,7 @@ class ProgressDialog(QDialog):
         self.log = QListWidget()
         layout.addWidget(self.log, 1)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
         buttons.rejected.connect(self._cancel)
         layout.addWidget(buttons)
 

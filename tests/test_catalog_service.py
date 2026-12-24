@@ -1,4 +1,13 @@
-from geoplateforme_usage_stats.core.models import CONSUMER_PERMISSION, ENDPOINT, OFFERING, PRODUCER_PERMISSION
+from geoplateforme_usage_stats.core.models import (
+    COMMUNITY,
+    CONSUMER_PERMISSION,
+    ENDPOINT,
+    KEY_ACCESS,
+    OFFERING,
+    PRODUCER_PERMISSION,
+    USER_KEY,
+    USER_TOTAL,
+)
 from geoplateforme_usage_stats.net.catalog_service import build_catalog, list_datastore_refs
 from geoplateforme_usage_stats.net.progress import ProgressEvent
 
@@ -39,6 +48,7 @@ def _wire_two_datastores(fake_transport):
         lambda params: {"items": [{"_id": "perm-prod-1", "offerings": [{"_id": "off-1"}]}]},
     )
     # ds-2 fails on offerings
+    fake_transport.when("/users/me/keys", lambda params: [])
     return fake_transport
 
 
@@ -50,7 +60,7 @@ def test_build_catalog_multiple_datastores(fake_transport, api_client):
     catalog = build_catalog(api_client, progress_callback=events.append)
 
     kinds = {item.kind for item in catalog.items}
-    assert kinds == {CONSUMER_PERMISSION, OFFERING, ENDPOINT, PRODUCER_PERMISSION}
+    assert kinds == {CONSUMER_PERMISSION, OFFERING, ENDPOINT, PRODUCER_PERMISSION, USER_TOTAL}
     assert len(catalog.offerings()) == 2
     assert len(catalog.errors) == 1
     assert catalog.errors[0].datastore_id == "ds-2"

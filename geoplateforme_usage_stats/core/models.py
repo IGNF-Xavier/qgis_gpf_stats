@@ -13,8 +13,22 @@ PRODUCER_PERMISSION = "producer_permission"
 OFFERING = "offering"
 ENDPOINT = "endpoint"
 USER_GROUP = "user_group"
+USER_TOTAL = "user_total"
+USER_KEY = "user_key"
+KEY_ACCESS = "key_access"
+COMMUNITY = "community"
 
-CATALOG_KINDS = (CONSUMER_PERMISSION, PRODUCER_PERMISSION, OFFERING, ENDPOINT)
+# Kinds identified by their own ``object_id``. Each one is its own analysis
+# level: a user total contains its keys, which contain their accesses.
+ACCOUNT_KINDS = (USER_TOTAL, USER_KEY, KEY_ACCESS, COMMUNITY)
+ACCOUNT_KIND_LABELS = {
+    USER_TOTAL: "Ma consommation",
+    USER_KEY: "Mes clés",
+    KEY_ACCESS: "Accès de mes clés",
+    COMMUNITY: "Communautés (total)",
+}
+CONSUMER_KINDS = (CONSUMER_PERMISSION, USER_TOTAL, USER_KEY, KEY_ACCESS)
+CATALOG_KINDS = (CONSUMER_PERMISSION, PRODUCER_PERMISSION, OFFERING, ENDPOINT) + ACCOUNT_KINDS
 
 STATUS_WITH_USAGE = "with_usage"
 STATUS_WITHOUT_USAGE = "without_usage"
@@ -31,8 +45,8 @@ COVERAGE_ERROR = "error"
 
 @dataclass(frozen=True)
 class CatalogItem:
-    """One queryable statistics object (consumer permission, producer
-    permission, offering or endpoint) as exposed by the Entrepot API.
+    """One queryable statistics object (permission, offering, endpoint, key,
+    key access, community or whole account) - one Stats route each.
 
     ``kind`` is one of the ``CATALOG_KINDS`` constants and is what the rest
     of the application uses to decide how an item may be aggregated
@@ -53,14 +67,17 @@ class CatalogItem:
     service_type: str = ""
     endpoint_use: int = 0
     endpoint_quota: int = 0
+    object_id: str = ""
 
     @property
     def scope(self) -> str:
-        return "consumer" if self.kind == CONSUMER_PERMISSION else "producer"
+        return "consumer" if self.kind in CONSUMER_KINDS else "producer"
 
     @property
     def item_id(self) -> str:
         """Stable identity used for de-duplication and group membership."""
+        if self.kind in ACCOUNT_KINDS:
+            return f"{self.kind}:{self.object_id}"
         if self.kind == OFFERING:
             return self.offering_id
         if self.kind == ENDPOINT:
@@ -93,6 +110,7 @@ class DatastoreRef:
     datastore_id: str
     name: str
     technical_name: str = ""
+    community_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -168,7 +186,7 @@ class PeriodConfig:
     requested_end: str
     duration_days: int
     details_requested: bool
-    fine_requested: bool
+    fine_step: bool
     analysis_grain: str
 
     def as_dict(self) -> dict:

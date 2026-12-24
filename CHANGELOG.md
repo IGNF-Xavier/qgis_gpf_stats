@@ -2,6 +2,26 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [7.6.0] - 2026-12-24
+
+### Ajouté
+- Dashboard **Synthèse** : vues semaine, mois, trimestre et année, comparaison à la période précédente, requêtes et volume par jour et par service, classement des produits, contrôle de fiabilité des journées récentes. L'ancien dashboard est dans le sous-onglet **Détails**.
+- **Ma consommation** (`/users/me/stats`), **mes clés** et **les accès de chaque clé**, dans l'onglet Consommateur.
+- **Total par communauté** (`/communities/{id}/stats`), dans l'onglet Producteur.
+- Compatibilité **QGIS 3.44 (Qt 5) et 4.4 (Qt 6)**.
+- Site de documentation avec tutoriels : <https://ignf-xavier.github.io/qgis_gpf_stats/>.
+
+### Modifié
+- Le détail temporel est lu par pages de 1000 points au lieu de 50.
+- La case « Pas fin API » est remplacée par l'indication du pas réellement fourni, choisi par l'API selon l'ancienneté de la date de début.
+- Liste Consommateur : total du compte en tête, noms identiques différenciés.
+- La fenêtre peut être réduite sous 1500 px de large ; les graphiques n'utilisent plus Qt Charts.
+- Un refus 403 sur un objet n'est plus présenté comme un problème d'authentification.
+
+### Corrigé
+- Périodes commençant il y a plus de 30 jours : les 29 derniers jours sont désormais calculés à partir des données de 5 minutes.
+- La configuration `geoplateforme_cfg` est suivie par son nom, même lorsque l'extension Géoplateforme la recrée.
+
 ## [7.4.2] - 2026-09-30
 
 ### Corrigé

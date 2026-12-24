@@ -30,9 +30,10 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-CATEGORY_ORDER = ("user_group", "endpoint", "offering", "producer_permission")
+CATEGORY_ORDER = ("user_group", "community", "endpoint", "offering", "producer_permission")
 CATEGORY_LABELS = {
     "user_group": "👥 Groupes utilisateur",
+    "community": "🏘 Communautés (total tous services)",
     "endpoint": "🔌 Endpoints",
     "offering": "🧩 Offerings",
     "producer_permission": "🔑 Permissions producteur",
@@ -91,7 +92,7 @@ class ProducerTreeSelector(QWidget):
         available_box.addWidget(self.search)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
-        self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)  # Shift / Ctrl
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)  # Shift / Ctrl
         self.tree.itemDoubleClicked.connect(self._on_tree_double_clicked)
         available_box.addWidget(self.tree, 1)
         body.addLayout(available_box, 2)
@@ -127,7 +128,7 @@ class ProducerTreeSelector(QWidget):
         self.selected_search.textChanged.connect(self._apply_selected_filter)
         selected_box.addWidget(self.selected_search)
         self.selected_list = QListWidget()
-        self.selected_list.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.selected_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.selected_list.itemDoubleClicked.connect(self._on_selected_double_clicked)
         selected_box.addWidget(self.selected_list, 1)
         body.addLayout(selected_box, 2)
@@ -150,7 +151,7 @@ class ProducerTreeSelector(QWidget):
                 continue
             category_node = QTreeWidgetItem([f"{CATEGORY_LABELS[category]} ({len(items)})"])
             category_node.setFont(0, self._bold_font())
-            category_node.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+            category_node.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             self.tree.addTopLevelItem(category_node)
 
             if category == "user_group":
@@ -163,7 +164,7 @@ class ProducerTreeSelector(QWidget):
                 for datastore_name in sorted(by_datastore):
                     datastore_items = by_datastore[datastore_name]
                     datastore_node = QTreeWidgetItem([f"{datastore_name} ({len(datastore_items)})"])
-                    datastore_node.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+                    datastore_node.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                     category_node.addChild(datastore_node)
                     for entry in sorted(datastore_items, key=lambda e: e.label.casefold()):
                         self._add_leaf(datastore_node, entry)
@@ -182,7 +183,7 @@ class ProducerTreeSelector(QWidget):
 
     def _add_leaf(self, parent: QTreeWidgetItem, entry) -> QTreeWidgetItem:
         item = QTreeWidgetItem([_display_label(entry)])
-        item.setData(0, Qt.UserRole, entry)
+        item.setData(0, Qt.ItemDataRole.UserRole, entry)
         item.setToolTip(0, _tooltip_for(entry))
         parent.addChild(item)
         self._leaf_items[entry.item_id] = item
@@ -193,7 +194,7 @@ class ProducerTreeSelector(QWidget):
         group = self._groups_by_id.get(group_entry.group_id)
         if not group or not group.offering_ids:
             empty = QTreeWidgetItem(["(groupe vide)"])
-            empty.setFlags(Qt.NoItemFlags)
+            empty.setFlags(Qt.ItemFlag.NoItemFlags)
             empty.setForeground(0, QColor("#999999"))
             item.addChild(empty)
             return
@@ -201,7 +202,7 @@ class ProducerTreeSelector(QWidget):
             offering = self._offerings_by_id.get(offering_id)
             label = _display_label(offering) if offering else f"offering {offering_id} (hors catalogue chargé)"
             preview = QTreeWidgetItem([f"· {label}"])
-            preview.setFlags(Qt.NoItemFlags)
+            preview.setFlags(Qt.ItemFlag.NoItemFlags)
             preview.setForeground(0, QColor("#888888"))
             item.addChild(preview)
 
@@ -223,7 +224,7 @@ class ProducerTreeSelector(QWidget):
         self.selected_list.clear()
         for entry in sorted(self._selected_by_id.values(), key=lambda e: e.label.casefold()):
             item = QListWidgetItem(_display_label(entry))
-            item.setData(Qt.UserRole, entry)
+            item.setData(Qt.ItemDataRole.UserRole, entry)
             item.setToolTip(_tooltip_for(entry))
             self.selected_list.addItem(item)
         self._apply_selected_filter(self.selected_search.text())
@@ -248,25 +249,25 @@ class ProducerTreeSelector(QWidget):
 
     # -- tree interaction ---------------------------------------------------
     def _on_tree_double_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
-        entry = item.data(0, Qt.UserRole)
+        entry = item.data(0, Qt.ItemDataRole.UserRole)
         if entry is None:
             return
         self._set_selected([entry], entry.item_id not in self._selected_by_id)
 
     def _on_selected_double_clicked(self, item: QListWidgetItem) -> None:
-        entry = item.data(Qt.UserRole)
+        entry = item.data(Qt.ItemDataRole.UserRole)
         if entry is not None:
             self._set_selected([entry], False)
 
     def _descendant_leaves(self, item: QTreeWidgetItem) -> list:
         """The item itself if it is a selectable object, otherwise every visible
         object below it (a category or datastore header stands for its content)."""
-        if item.data(0, Qt.UserRole) is not None:
+        if item.data(0, Qt.ItemDataRole.UserRole) is not None:
             return [item]
         leaves = []
         for i in range(item.childCount()):
             child = item.child(i)
-            if child.isHidden() or child.flags() == Qt.NoItemFlags:
+            if child.isHidden() or child.flags() == Qt.ItemFlag.NoItemFlags:
                 continue
             leaves.extend(self._descendant_leaves(child))
         return leaves
@@ -278,7 +279,7 @@ class ProducerTreeSelector(QWidget):
             leaf_items = list(self._leaf_items.values())
         entries = {}
         for leaf in leaf_items:
-            entry = leaf.data(0, Qt.UserRole)
+            entry = leaf.data(0, Qt.ItemDataRole.UserRole)
             if entry is not None and not leaf.isHidden():
                 entries[entry.item_id] = entry
         return list(entries.values())
@@ -288,7 +289,7 @@ class ProducerTreeSelector(QWidget):
 
     def _remove_selected(self) -> None:
         entries = [
-            self.selected_list.item(i).data(Qt.UserRole)
+            self.selected_list.item(i).data(Qt.ItemDataRole.UserRole)
             for i in range(self.selected_list.count())
             if self.selected_list.item(i).isSelected()
         ]
@@ -307,14 +308,14 @@ class ProducerTreeSelector(QWidget):
             self._filter_node(self.tree.topLevelItem(i), needle)
 
     def _filter_node(self, node: QTreeWidgetItem, needle: str) -> bool:
-        if node.data(0, Qt.UserRole) is not None:
+        if node.data(0, Qt.ItemDataRole.UserRole) is not None:
             visible = not needle or needle in node.text(0).casefold()
             node.setHidden(not visible)
             return visible
         any_visible = False
         for i in range(node.childCount()):
             child = node.child(i)
-            if child.flags() == Qt.NoItemFlags:
+            if child.flags() == Qt.ItemFlag.NoItemFlags:
                 continue  # group-member preview row, not filterable/selectable on its own
             if self._filter_node(child, needle):
                 any_visible = True

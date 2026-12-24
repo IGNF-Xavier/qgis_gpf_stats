@@ -3,6 +3,8 @@ double-click to move, UUID kept in the tooltip rather than the main label.
 """
 from __future__ import annotations
 
+from collections import Counter
+
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
@@ -22,7 +24,14 @@ KIND_PREFIXES = {
     "endpoint": "🔌 Endpoint",
     "producer_permission": "🔑 Permission",
     "consumer_permission": "🔑 Permission",
+    "user_total": "📊 Total",
+    "user_key": "🗝 Clé",
+    "key_access": "↳ Accès",
 }
+
+
+# Account-wide objects first; permissions, the longest list, last.
+KIND_ORDER = {"user_total": 0, "user_key": 1, "key_access": 2}
 
 
 def _display_text(catalog_item) -> str:
@@ -61,7 +70,7 @@ class _SideList(QVBoxLayout):
         self.search.setPlaceholderText("Rechercher…")
         self.addWidget(self.search)
         self.list = QListWidget()
-        self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.addWidget(self.list, 1)
         self.search.textChanged.connect(self._filter)
         self.list.model().rowsInserted.connect(self._refresh_count)
@@ -82,6 +91,7 @@ class DualSelector(QWidget):
 
     def __init__(self, available_title: str, selected_title: str, parent=None):
         super().__init__(parent)
+        self._ambiguous: set = set()
         root = QVBoxLayout(self)
         body = QHBoxLayout()
         root.addLayout(body)
@@ -115,22 +125,31 @@ class DualSelector(QWidget):
         self.selected.list.itemDoubleClicked.connect(lambda item: self._move(self.selected.list, self.available.list, [item]))
 
     def _make_item(self, catalog_item) -> QListWidgetItem:
-        item = QListWidgetItem(_display_text(catalog_item))
-        item.setData(Qt.UserRole, catalog_item)
+        text = _display_text(catalog_item)
+        if text in self._ambiguous:  # tell identical names apart by their identifier
+            text += f"  · {catalog_item.item_id.split(':')[-1][:8]}"
+        item = QListWidgetItem(text)
+        item.setData(Qt.ItemDataRole.UserRole, catalog_item)
         item.setToolTip(_tooltip_for(catalog_item))
         return item
 
     def set_available(self, catalog_items) -> None:
         self.available.list.clear()
         self.selected.list.clear()
-        for catalog_item in sorted(catalog_items, key=lambda i: _display_text(i).casefold()):
+        ordered = sorted(
+            catalog_items,
+            key=lambda i: (KIND_ORDER.get(getattr(i, "kind", ""), 3), _display_text(i).casefold()),
+        )
+        texts = Counter(_display_text(i) for i in ordered)
+        self._ambiguous = {text for text, count in texts.items() if count > 1}
+        for catalog_item in ordered:
             self.available.list.addItem(self._make_item(catalog_item))
         self.available._refresh_count()
         self.selected._refresh_count()
 
     def _move(self, source: QListWidget, destination: QListWidget, items) -> None:
         for item in list(items):
-            catalog_item = item.data(Qt.UserRole)
+            catalog_item = item.data(Qt.ItemDataRole.UserRole)
             source.takeItem(source.row(item))
             destination.addItem(self._make_item(catalog_item))
         destination.sortItems()
@@ -149,4 +168,4 @@ class DualSelector(QWidget):
         self._move(self.selected.list, self.available.list, [self.selected.list.item(i) for i in range(self.selected.list.count())])
 
     def selected_items(self) -> list:
-        return [self.selected.list.item(i).data(Qt.UserRole) for i in range(self.selected.list.count())]
+        return [self.selected.list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.selected.list.count())]

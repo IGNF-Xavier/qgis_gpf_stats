@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from qgis.PyQt.QtCore import QDateTime, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QDate, QDateTime, QTime, pyqtSignal
 from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QDateTimeEdit, QGridLayout, QGroupBox, QLabel, QPushButton
 
 from ..core import period_service as ps
@@ -14,15 +14,16 @@ from ..core.models import PeriodConfig
 
 
 def _qdatetime_to_datetime(value: QDateTime) -> datetime:
-    utc_value = QDateTime(value)
-    utc_value.setTimeSpec(Qt.UTC)
-    return utc_value.toPyDateTime().replace(tzinfo=timezone.utc)
+    """The widgets show universal time: only their date and clock are read."""
+    date, time = value.date(), value.time()
+    return datetime(date.year(), date.month(), date.day(), time.hour(), time.minute(), time.second(),
+                    time.msec() * 1000, tzinfo=timezone.utc)
 
 
 def _datetime_to_qdatetime(value: datetime) -> QDateTime:
-    parsed = QDateTime.fromString(ps.iso(value), "yyyy-MM-ddTHH:mm:ss.zzzZ")
-    parsed.setTimeSpec(Qt.UTC)
-    return parsed
+    value = value.astimezone(timezone.utc)
+    return QDateTime(QDate(value.year, value.month, value.day),
+                     QTime(value.hour, value.minute, value.second, value.microsecond // 1000))
 
 
 class PeriodPanel(QGroupBox):
@@ -44,7 +45,6 @@ class PeriodPanel(QGroupBox):
 
         self.details = QCheckBox("Demander les détails temporels")
         self.details.setChecked(True)
-        self.fine = QCheckBox("Pas fin API (5 minutes si disponible)")
 
         self.grain = QComboBox()
         for key, label in ps.GRAIN_CHOICES:
@@ -67,8 +67,7 @@ class PeriodPanel(QGroupBox):
         layout.addWidget(self.start, 0, 3)
         layout.addWidget(QLabel("Fin"), 0, 4)
         layout.addWidget(self.end, 0, 5)
-        layout.addWidget(self.details, 1, 0, 1, 2)
-        layout.addWidget(self.fine, 1, 2, 1, 2)
+        layout.addWidget(self.details, 1, 0, 1, 4)
         layout.addWidget(QLabel("Regroupement analytique"), 1, 4)
         layout.addWidget(self.grain, 1, 5)
         layout.addWidget(self.run_button, 0, 6, 2, 1)
@@ -77,7 +76,6 @@ class PeriodPanel(QGroupBox):
         self.preset.currentIndexChanged.connect(self._apply_preset)
         self.start.dateTimeChanged.connect(self._refresh_info)
         self.end.dateTimeChanged.connect(self._refresh_info)
-        self.fine.toggled.connect(self._refresh_info)
         self._apply_preset()
 
     def _apply_preset(self) -> None:
@@ -87,6 +85,15 @@ class PeriodPanel(QGroupBox):
             return
         now = datetime.now(timezone.utc)
         start, end = ps.compute_preset_range(key, now)
+        self._set_dates(start, end)
+
+    def set_range(self, start: datetime, end: datetime) -> None:
+        self.preset.blockSignals(True)
+        self.preset.setCurrentIndex(self.preset.findData("custom"))
+        self.preset.blockSignals(False)
+        self._set_dates(start, end)
+
+    def _set_dates(self, start: datetime, end: datetime) -> None:
         self.start.blockSignals(True)
         self.end.blockSignals(True)
         self.start.setDateTime(_datetime_to_qdatetime(start))
@@ -99,16 +106,12 @@ class PeriodPanel(QGroupBox):
         start = _qdatetime_to_datetime(self.start.dateTime())
         end = _qdatetime_to_datetime(self.end.dateTime())
         duration = ps.duration_days(start, end)
-        allowed = ps.fine_step_allowed(duration)
-        self.fine.setEnabled(allowed)
-        if not allowed and self.fine.isChecked():
-            self.fine.setChecked(False)
-        message = f"Période demandée : {duration} jour(s). "
-        message += (
-            "Le pas fin de 5 minutes peut être demandé."
-            if allowed
-            else f"Le pas fin est désactivé : il est réservé aux {ps.FINE_STEP_MAX_DAYS} jours au plus."
+        step = (
+            "au pas de 5 minutes"
+            if ps.has_fine_step(start)
+            else "à un point par jour. Pour un total sur cette période, préférez les endpoints ou la communauté"
         )
+        message = f"Période demandée : {duration} jour(s). L'API fournit le détail {step}."
         self.info.setText(message)
 
     def build_config(self) -> PeriodConfig:
@@ -119,6 +122,5 @@ class PeriodPanel(QGroupBox):
             start=start,
             end=end,
             details_requested=self.details.isChecked(),
-            fine_requested=self.fine.isChecked(),
             grain_choice=self.grain.currentData(),
         )

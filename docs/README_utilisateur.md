@@ -1,9 +1,9 @@
-# Statistiques analytiques Géoplateforme — 7.4.2 — Guide utilisateur
+# Statistiques analytiques Géoplateforme — 7.6.0 — Guide utilisateur
 
 ## 1. Installation
 
 1. Dans QGIS : **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**.
-2. Sélectionnez `geoplateforme_usage_stats_plugin_7.4.2.zip`.
+2. Sélectionnez `geoplateforme_usage_stats_plugin_7.6.0.zip`.
 3. Activez l'extension. Un menu **Statistiques analytiques Géoplateforme** apparaît dans **Extensions**.
 
 Prérequis : QGIS 3.40 ou supérieur (testé sur 3.40.4). Aucune dépendance à installer séparément (voir `DEPENDANCES.md`).
@@ -56,15 +56,26 @@ Deux onglets :
 
 **Pourquoi autant d'endpoints ?** Un datastore peut avoir une dizaine d'endpoints (un par service technique possible : WMTS, WFS, CSW, téléchargement, itinéraire…) même si peu d'offres y sont réellement raccordées — chaque endpoint affiche son usage réel entre parenthèses, par exemple `(4/10 offre(s) raccordée(s))`. La case **« Masquer les endpoints sans offre raccordée (usage = 0) »**, au-dessus des onglets, permet de ne garder que les endpoints réellement utilisés. Voir aussi le **Glossaire** (bouton en bas de fenêtre) pour la définition complète.
 
+### Dashboard
+
+L'onglet Dashboard a deux sous-onglets : **Synthèse** (semaine, mois, trimestre ou année, comparaison à la période précédente, contrôle de fiabilité) et **Détails** (filtres par niveau, groupe, entrepôt et type de service). Le guide complet avec tutoriels est sur <https://ignf-xavier.github.io/qgis_gpf_stats/>.
+
+### Consommation personnelle, clés et communautés
+
+- Onglet **Consommateur** : **Ma consommation** (total de votre compte, tous services), chacune de vos **clés**, et chaque **accès** d'une clé (une offre au titre d'une permission), en plus des permissions.
+- Onglet **Producteur** : **Communautés (total tous services)**, l'usage de tous les services diffusés par la communauté. Ce total correspond à la somme des endpoints. Au-delà de 30 jours, préférez-le à la somme des offres.
+
+Ces niveaux se recouvrent (votre total contient vos clés, qui contiennent leurs accès) : ne les additionnez pas. Une communauté que vous n'avez pas le droit de consulter répond « Accès refusé ».
+
 ## 6. Choisir la période
 
-Préréglages : 7 derniers jours, 30 derniers jours, mois en cours, mois précédent, année en cours, 12 derniers mois, personnalisée. Le pas fin de 5 minutes n'est activable que pour une période de 30 jours au plus.
+Préréglages : 7 derniers jours, 30 derniers jours, mois en cours, mois précédent, année en cours, 12 derniers mois, personnalisée. Le pas de temps du détail est choisi par l'API : **5 minutes** quand la période commence il y a moins de 30 jours environ, **un point par jour** au-delà. Le panneau indique lequel sera fourni. Une période longue qui va jusqu'à aujourd'hui est interrogée en deux fois : ses 29 derniers jours sont calculés à partir des données de 5 minutes, regroupées par jour.
 
 ## 7. Interroger et lire les résultats
 
 Le bouton **Interroger la sélection**, intégré au panneau « Période et temporalité » (visible uniquement sur les onglets Consommateur et Producteur — Dashboard affiche des résultats déjà obtenus, Datastores n'a pas de notion de période), lance la requête en tâche de fond (l'interface reste utilisable), avec la même fenêtre de progression et un bouton Annuler.
 
-La même période et les mêmes paramètres (détails temporels, pas fin) sont appliqués à l'identique, qu'un objet interrogé vienne du périmètre Consommateur ou Producteur : `start`/`end`/`details` sont les mêmes paramètres transmis à chaque route Stats, quel que soit le type d'objet (permission, offering, endpoint).
+La même période et les mêmes paramètres (détails temporels) sont appliqués à l'identique, qu'un objet interrogé vienne du périmètre Consommateur ou Producteur : `start`/`end`/`details` sont les mêmes paramètres transmis à chaque route Stats, quel que soit le type d'objet (permission, offering, endpoint).
 
 L'onglet **Dashboard** se remplit automatiquement : indicateurs et graphiques, toujours calculés pour **un seul niveau d'analyse à la fois** (offerings, endpoints, permissions consommateur, permissions producteur ou groupes) — jamais additionnés entre eux. Le sélecteur « Niveau d'analyse » ne propose que les niveaux réellement interrogés : si vous n'avez sélectionné que des endpoints, seul « Endpoints » y apparaît.
 

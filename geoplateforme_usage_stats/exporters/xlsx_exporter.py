@@ -35,6 +35,7 @@ except ImportError:  # pragma: no cover - exercised only inside QGIS without sys
 from ..core import dashboard_service
 from ..core.export_context import ExportContext
 from ..core.glossary import GLOSSARY
+from ..core.models import ACCOUNT_KIND_LABELS
 
 NAVY = "1F4E78"
 WHITE = "FFFFFF"
@@ -165,8 +166,8 @@ def _dashboard_sheet(wb, context: ExportContext):
     ws["B6"] = period.analysis_grain
     ws["A7"] = "Détails temporels demandés"
     ws["B7"] = "Oui" if period.details_requested else "Non"
-    ws["A8"] = "Pas fin (5 min) demandé"
-    ws["B8"] = "Oui" if period.fine_requested else "Non"
+    ws["A8"] = "Pas de temps fourni par l'API"
+    ws["B8"] = "5 minutes" if period.fine_step else "1 jour"
     ws["A9"] = "Erreurs de chargement de datastore"
     ws["B9"] = len(context.errors)
     ws["A10"] = "Définitions (offering, datastore, endpoint, permission…)"
@@ -193,6 +194,7 @@ def _dashboard_sheet(wb, context: ExportContext):
         "offering": "Offerings",
         "endpoint": "Endpoints",
         "user_group": "Groupes utilisateur",
+        **ACCOUNT_KIND_LABELS,
     }
     kpi_rows = []
     for level in dashboard_service.LEVELS:
@@ -352,6 +354,18 @@ def _dashboard_sheet(wb, context: ExportContext):
             caption="Toujours calculée à partir des offerings, indépendamment des autres niveaux ci-dessus.",
         ) + 2
 
+    account_tables = []
+    for level, level_label in ACCOUNT_KIND_LABELS.items():
+        level_series = [r for r in context.series_all if r.series_level == level]
+        for metric, metric_label in (("hits", "hits"), ("data_transfer", "volume transféré")):
+            title = f"{level_label} - évolution des {metric_label}" if metric == "hits" else f"{level_label} - évolution du {metric_label}"
+            start_row, labels, rows = _grouped_evolution_table(
+                title, level_series, metric,
+                "Une colonne par objet (15 plus gros). Ne pas additionner avec les autres niveaux.", top_n=15,
+            )
+            if start_row is not None:
+                account_tables.append((title, start_row, len(labels), len(rows)))
+
     i_chart_row, q_chart_row = 13, 13
     CHART_STEP = 21
 
@@ -394,6 +408,12 @@ def _dashboard_sheet(wb, context: ExportContext):
         volume_chart.title = "Évolution du volume transféré (offerings)"
         volume_chart.y_axis.title = "Octets"
         _add_bar_or_pie(volume_chart, 3, evolution_start, len(evolution_rows), f"I{i_chart_row}", height=8)
+        i_chart_row += CHART_STEP
+
+    for title, start_row, series_count, point_count in account_tables:
+        chart = LineChart()
+        chart.title = title
+        _add_multi_line(chart, 2, 1 + series_count, start_row, point_count, f"I{i_chart_row}", height=8)
         i_chart_row += CHART_STEP
 
     if offering_hits_start is not None:

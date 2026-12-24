@@ -32,6 +32,7 @@ IDENTITY_FIELDS = (
     "endpoint_name",
     "endpoint_id",
     "service_type",
+    "object_id",
 )
 
 
@@ -85,7 +86,7 @@ def build_export_context(
                 "requested_end": period.requested_end,
                 "duration_days": period.duration_days,
                 "details_requested": period.details_requested,
-                "fine_requested": period.fine_requested,
+                "api_step": "5 minutes" if period.fine_step else "1 jour",
                 "analysis_grain": period.analysis_grain,
                 "first_activity": result.first_activity,
                 "last_activity": result.last_activity,

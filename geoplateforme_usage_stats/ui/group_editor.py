@@ -40,7 +40,7 @@ class GroupEditor(QDialog):
         super().__init__(parent)
         # Window-modal: blocks only the plugin's own window while composing
         # groups, never the rest of QGIS (canvas, other panels, other plugins).
-        self.setWindowModality(Qt.WindowModal)
+        self.setWindowModality(Qt.WindowModality.WindowModal)
         self.groups = list(groups)
         self.offerings = list(offerings)
         self._offerings_by_id = {o.offering_id: o for o in self.offerings}
@@ -120,7 +120,7 @@ class GroupEditor(QDialog):
         right_layout.addLayout(bulk_row)
 
         self.offering_list = QListWidget()
-        self.offering_list.setSelectionMode(QAbstractItemView.NoSelection)
+        self.offering_list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.offering_list.itemChanged.connect(self._on_item_toggled)
         right_layout.addWidget(self.offering_list, 1)
 
@@ -129,7 +129,7 @@ class GroupEditor(QDialog):
         split.addWidget(right)
         split.setStretchFactor(1, 3)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
@@ -143,12 +143,12 @@ class GroupEditor(QDialog):
         self.group_list.clear()
         for group in sorted(self.groups, key=lambda g: g.name.casefold()):
             item = QListWidgetItem(f"{group.name}  ({len(group.offering_ids)})")
-            item.setData(Qt.UserRole, group.group_id)
+            item.setData(Qt.ItemDataRole.UserRole, group.group_id)
             self.group_list.addItem(item)
         self.group_list.blockSignals(False)
         target_id = select_id or self._current_group_id
         for index in range(self.group_list.count()):
-            if self.group_list.item(index).data(Qt.UserRole) == target_id:
+            if self.group_list.item(index).data(Qt.ItemDataRole.UserRole) == target_id:
                 self.group_list.setCurrentRow(index)
                 return
         if self.group_list.count():
@@ -198,7 +198,7 @@ class GroupEditor(QDialog):
         if self._current_group_id is None:
             return
         current = self._service.find(self.groups, self._current_group_id)
-        if QMessageBox.question(self, "Supprimer le groupe", f"Supprimer le groupe « {current.name} » ?") != QMessageBox.Yes:
+        if QMessageBox.question(self, "Supprimer le groupe", f"Supprimer le groupe « {current.name} » ?") != QMessageBox.StandardButton.Yes:
             return
         self.groups = self._service.delete(self.groups, self._current_group_id)
         self._current_group_id = None
@@ -214,7 +214,7 @@ class GroupEditor(QDialog):
 
     # -- offering list ----------------------------------------------------
     def _on_group_changed(self, current: QListWidgetItem, _previous) -> None:
-        self._current_group_id = current.data(Qt.UserRole) if current else None
+        self._current_group_id = current.data(Qt.ItemDataRole.UserRole) if current else None
         self._rebuild_offering_list()
 
     def _other_groups_by_offering(self) -> dict:
@@ -238,14 +238,14 @@ class GroupEditor(QDialog):
             if memberships:
                 text += f"   [aussi dans : {', '.join(sorted(memberships))}]"
             item = QListWidgetItem(text)
-            item.setData(Qt.UserRole, offering.offering_id)
+            item.setData(Qt.ItemDataRole.UserRole, offering.offering_id)
             tooltip = f"UUID offering : {offering.offering_id}"
             if memberships:
                 tooltip += "\nAppartient aussi à : " + ", ".join(sorted(memberships))
                 item.setForeground(QColor("#8E5C00"))
             item.setToolTip(tooltip)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Checked if offering.offering_id in members else Qt.Unchecked)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if offering.offering_id in members else Qt.CheckState.Unchecked)
             self.offering_list.addItem(item)
         self._loading = False
         self._apply_filters()
@@ -257,7 +257,7 @@ class GroupEditor(QDialog):
         service_type = self.service_type_filter.currentData()
         for index in range(self.offering_list.count()):
             item = self.offering_list.item(index)
-            offering = self._offerings_by_id.get(item.data(Qt.UserRole))
+            offering = self._offerings_by_id.get(item.data(Qt.ItemDataRole.UserRole))
             visible = True
             if needle and needle not in item.text().casefold():
                 visible = False
@@ -273,8 +273,8 @@ class GroupEditor(QDialog):
             return
         group = self._service.find(self.groups, self._current_group_id)
         members = set(group.offering_ids)
-        offering_id = item.data(Qt.UserRole)
-        if item.checkState() == Qt.Checked:
+        offering_id = item.data(Qt.ItemDataRole.UserRole)
+        if item.checkState() == Qt.CheckState.Checked:
             members.add(offering_id)
         else:
             members.discard(offering_id)
@@ -292,12 +292,12 @@ class GroupEditor(QDialog):
         group = self._service.find(self.groups, self._current_group_id)
         members = set(group.offering_ids)
         for item in items:
-            offering_id = item.data(Qt.UserRole)
+            offering_id = item.data(Qt.ItemDataRole.UserRole)
             if checked:
                 members.add(offering_id)
             else:
                 members.discard(offering_id)
-            item.setCheckState(Qt.Checked if checked else Qt.Unchecked)
+            item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
         self.groups = self._service.set_offering_ids(self.groups, self._current_group_id, members)
         self._refresh_group_list()
         self._refresh_overlap_warning()
@@ -325,5 +325,5 @@ class GroupEditor(QDialog):
 
     def _refresh_counter(self) -> None:
         total = self.offering_list.count()
-        checked = sum(1 for i in range(total) if self.offering_list.item(i).checkState() == Qt.Checked)
+        checked = sum(1 for i in range(total) if self.offering_list.item(i).checkState() == Qt.CheckState.Checked)
         self.counter_label.setText(f"{checked} offre(s) sélectionnée(s) sur {total}")

@@ -62,11 +62,11 @@ class QgsTransport:
         loop.exec()
         timer.stop()
 
-        status_attr = reply.attribute(QNetworkRequest.HttpStatusCodeAttribute)
+        status_attr = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
         status = int(status_attr) if status_attr is not None else 0
         body = bytes(reply.readAll())
         network_error = ""
-        if reply.error() != QNetworkReply.NoError and not (200 <= status < 300):
+        if reply.error() != QNetworkReply.NetworkError.NoError and not (200 <= status < 300):
             network_error = reply.errorString()
         headers = {
             bytes(name).decode().lower(): bytes(reply.rawHeader(name)).decode()

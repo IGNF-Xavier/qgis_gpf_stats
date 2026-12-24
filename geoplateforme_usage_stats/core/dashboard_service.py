@@ -22,9 +22,10 @@ from .models import (
     STATUS_NOT_CONNECTED,
     STATUS_WITH_USAGE,
     COVERAGE_NO_TEMPORAL_DETAIL,
+    ACCOUNT_KINDS,
 )
 
-LEVELS = ("consumer_permission", "producer_permission", "offering", "endpoint", "user_group")
+LEVELS = ("consumer_permission", "producer_permission", "offering", "endpoint", "user_group") + ACCOUNT_KINDS
 
 
 @dataclass

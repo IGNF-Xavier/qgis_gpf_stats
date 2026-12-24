@@ -67,7 +67,7 @@ def _synthetic_dataset():
 
     period = PeriodConfig(
         preset="last30", requested_start="2026-08-23T00:00:00.000Z", requested_end="2026-09-22T00:00:00.000Z",
-        duration_days=30, details_requested=True, fine_requested=False, analysis_grain="day",
+        duration_days=30, details_requested=True, fine_step=False, analysis_grain="day",
     )
 
     def offering(offering_id, datastore_id, datastore_name, service_type, endpoint_id, points):

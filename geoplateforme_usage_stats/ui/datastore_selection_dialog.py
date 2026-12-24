@@ -21,13 +21,14 @@ from qgis.PyQt.QtWidgets import (
 class DatastoreSelectionDialog(QDialog):
     def __init__(self, refs: list, previously_selected_ids: set, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowModality(Qt.WindowModal)
+        self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setWindowTitle("Choisir les datastores à actualiser")
         self.resize(520, 520)
 
         root = QVBoxLayout(self)
         root.addWidget(QLabel(
-            "Sélectionnez les datastores à recharger depuis l'API. Les permissions consommateur "
+            "Sélectionnez les datastores à recharger depuis l'API. Les permissions consommateur, "
+            "votre consommation et vos clés "
             "sont toujours actualisées, quel que soit ce choix."
         ))
         self.search = QLineEdit()
@@ -49,14 +50,14 @@ class DatastoreSelectionDialog(QDialog):
         self.list.itemChanged.connect(self._refresh_count)
         for ref in sorted(refs, key=lambda r: r.name.casefold()):
             item = QListWidgetItem(f"{ref.name}  ({ref.technical_name})" if ref.technical_name else ref.name)
-            item.setData(Qt.UserRole, ref.datastore_id)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Checked if ref.datastore_id in previously_selected_ids else Qt.Unchecked)
+            item.setData(Qt.ItemDataRole.UserRole, ref.datastore_id)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if ref.datastore_id in previously_selected_ids else Qt.CheckState.Unchecked)
             self.list.addItem(item)
         root.addWidget(self.list, 1)
         self._refresh_count()
 
-        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
@@ -74,19 +75,19 @@ class DatastoreSelectionDialog(QDialog):
                 item.setCheckState(state)
 
     def _check_all(self) -> None:
-        self._set_all(Qt.Checked)
+        self._set_all(Qt.CheckState.Checked)
 
     def _uncheck_all(self) -> None:
-        self._set_all(Qt.Unchecked)
+        self._set_all(Qt.CheckState.Unchecked)
 
     def _refresh_count(self, *_args) -> None:
         total = self.list.count()
-        checked = sum(1 for i in range(total) if self.list.item(i).checkState() == Qt.Checked)
+        checked = sum(1 for i in range(total) if self.list.item(i).checkState() == Qt.CheckState.Checked)
         self.count_label.setText(f"{checked} datastore(s) sélectionné(s) sur {total}")
 
     def selected_ids(self) -> set:
         return {
-            self.list.item(i).data(Qt.UserRole)
+            self.list.item(i).data(Qt.ItemDataRole.UserRole)
             for i in range(self.list.count())
-            if self.list.item(i).checkState() == Qt.Checked
+            if self.list.item(i).checkState() == Qt.CheckState.Checked
         }

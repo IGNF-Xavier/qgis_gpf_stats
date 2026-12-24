@@ -18,6 +18,7 @@ from ..net.catalog_service import build_catalog, list_datastore_refs
 from ..net.datastore_info_service import fetch_many_datastore_info
 from ..net.progress import OperationCancelled, ProgressEvent
 from ..net.stats_service import fetch_many
+from ..net.summary_queries import SummaryContext, fetch_context
 
 
 class CatalogLoadTask(QgsTask):
@@ -31,7 +32,7 @@ class CatalogLoadTask(QgsTask):
         description: str = "Chargement du catalogue Géoplateforme",
         datastore_filter: "set[str] | None" = None,
     ) -> None:
-        super().__init__(description, QgsTask.CanCancel)
+        super().__init__(description, QgsTask.Flag.CanCancel)
         self._client = client
         self._datastore_filter = datastore_filter
         self._catalog: Optional[Catalog] = None
@@ -87,13 +88,16 @@ class StatsQueryTask(QgsTask):
         requested_end: str,
         details_requested: bool,
         description: str = "Interrogation des statistiques d'usage",
+        summary_request: "tuple | None" = None,  # (reference items, previous window, period)
     ) -> None:
-        super().__init__(description, QgsTask.CanCancel)
+        super().__init__(description, QgsTask.Flag.CanCancel)
         self._client = client
         self._items = list(items)
         self._requested_start = requested_start
         self._requested_end = requested_end
         self._details_requested = details_requested
+        self._summary_request = summary_request
+        self.context = SummaryContext()
         self._results: list[StatsResult] = []
         self._error: str = ""
         self._error_status: int = 0
@@ -111,6 +115,17 @@ class StatsQueryTask(QgsTask):
                 progress_callback=self._on_progress,
                 is_cancelled=self.isCanceled,
             )
+            if self._summary_request and not any(r.http_status == 401 for r in self._results):
+                references, previous_window, period = self._summary_request
+                try:
+                    self.context = fetch_context(
+                        self._client, self._results, references, previous_window, period,
+                        progress_callback=self._on_progress, is_cancelled=self.isCanceled,
+                    )
+                except OperationCancelled:
+                    raise
+                except Exception:  # noqa: BLE001 - the extras never discard the main results
+                    pass
             return True
         except OperationCancelled:
             return False
@@ -147,7 +162,7 @@ class DatastoreListTask(QgsTask):
     failed = pyqtSignal(str, int)
 
     def __init__(self, client: ApiClient, description: str = "Liste des datastores accessibles") -> None:
-        super().__init__(description, QgsTask.CanCancel)
+        super().__init__(description, QgsTask.Flag.CanCancel)
         self._client = client
         self._refs: list[DatastoreRef] = []
         self._error: str = ""
@@ -194,7 +209,7 @@ class DatastoreInfoTask(QgsTask):
         refs: Iterable[DatastoreRef],
         description: str = "Détail des datastores",
     ) -> None:
-        super().__init__(description, QgsTask.CanCancel)
+        super().__init__(description, QgsTask.Flag.CanCancel)
         self._client = client
         self._refs = list(refs)
         self._infos = []

@@ -6,6 +6,9 @@ Extension QGIS pour consulter et analyser les **statistiques d'usage de la Géop
 
 ## Fonctionnalités
 
+- **Synthèse** par semaine, mois, trimestre ou année, comparée à la période précédente.
+- Compatible **QGIS 3.44 et 4.4**.
+- **Votre consommation** : total du compte, par clé et par accès ; **total par communauté** côté producteur.
 - **Deux périmètres strictement séparés**
   - *Consommateur* : les permissions dont vous bénéficiez (`/users/me/permissions`).
   - *Producteur* : les datastores auxquels vous avez accès, avec leurs offerings, endpoints et permissions.
@@ -13,11 +16,13 @@ Extension QGIS pour consulter et analyser les **statistiques d'usage de la Géop
 - **Onglet Datastores** : stockage utilisé/quota et endpoints disponibles pour chaque datastore accessible, chargés à la demande (par lot sélectionné). « Actualiser depuis l'API » propose aussi de choisir les datastores à recharger, pour éviter un rechargement complet sur un compte membre de nombreuses communautés.
 - **Groupes d'offres personnalisés** : composés localement, jamais figés dans le code ; une offre peut appartenir à plusieurs groupes, avec signalement des chevauchements.
 - **Traitements en tâche de fond** (`QgsTask`) : barre de progression, annulation, erreurs isolées par datastore ; le reste de QGIS reste utilisable pendant un chargement ou une interrogation.
-- **Période explicite** : préréglages (7 jours, 30 jours, mois, année…) ou dates personnalisées, pas fin de 5 minutes lorsque la période le permet, regroupement jour / semaine / mois.
+- **Période explicite** : préréglages (7 jours, 30 jours, mois, année…) ou dates personnalisées, détail au pas de 5 minutes sur les périodes récentes (journalier au-delà de 30 jours), regroupement jour / semaine / mois.
 - **Contrôle de couverture temporelle** : la période demandée, l'activité observée et l'absence d'activité sont distinguées (`complete_coverage`, `partial_coverage`, `no_temporal_detail`, `no_usage`, `not_connected`, `error`).
 - **Tableau de bord** : indicateurs et graphiques calculés sur **un seul niveau d'analyse à la fois** (offerings, endpoints, permissions ou groupes), pour ne jamais additionner des vues qui se recouvrent.
 - **Exports** : six fichiers CSV nommés et un classeur XLSX analytique (tableaux structurés, graphiques, glossaire) qui reste exploitable sans le plugin. Noms métier et UUID sont toujours conservés.
 - **Authentification QGIS** : utilise le gestionnaire d'authentification OAuth2 de QGIS et son réseau (proxy inclus) ; aucun secret n'est stocké par le plugin.
+
+**Documentation et tutoriels : <https://ignf-xavier.github.io/qgis_gpf_stats/>**
 
 ## Installation
 

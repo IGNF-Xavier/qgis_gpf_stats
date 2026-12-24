@@ -49,9 +49,32 @@ GLOSSARY = [
     (
         "Niveau d'analyse",
         "Chaque indicateur ou graphique du dashboard porte sur un seul niveau à la fois : "
-        "offerings, endpoints, permissions consommateur, permissions producteur, ou groupes "
-        "utilisateur. Ces niveaux se recouvrent (un endpoint sert plusieurs offerings, un groupe "
+        "offerings, endpoints, permissions, groupes utilisateur, ma consommation, clés, accès "
+        "ou communautés. Ces niveaux se recouvrent (un endpoint sert plusieurs offerings, un groupe "
         "est fait d'offerings, etc.) : on ne les additionne jamais entre eux.",
+    ),
+    (
+        "Ma consommation",
+        "Total des requêtes faites avec votre compte, tous services confondus. Il contient "
+        "l'usage de vos clés : ne jamais l'additionner avec les niveaux « Mes clés » ou "
+        "« Accès de mes clés ».",
+    ),
+    (
+        "Clé et accès",
+        "Une clé est un identifiant d'accès que vous avez créé sur la Géoplateforme. Un accès "
+        "relie une clé à une offre, au titre d'une permission. La statistique d'une clé couvre "
+        "l'ensemble de ses accès.",
+    ),
+    (
+        "Communauté (total)",
+        "Usage de tous les services diffusés par la communauté et son datastore. Il correspond à "
+        "la somme de ses endpoints. Sur une période de plus de 30 jours, préférez-le à la somme des "
+        "offres.",
+    ),
+    (
+        "Pas de temps",
+        "Le détail est fourni au pas de 5 minutes quand la période commence il y a moins de "
+        "30 jours environ, sinon à raison d'un point par jour. Il est choisi par l'API.",
     ),
     (
         "Hits",

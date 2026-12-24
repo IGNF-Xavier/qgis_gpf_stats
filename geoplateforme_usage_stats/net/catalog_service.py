@@ -3,6 +3,9 @@
 Route map (never invented - taken from the Entrepot API as specified):
 
 * consumer: ``GET /users/me/permissions``
+* own account: ``/users/me`` (whole consumption), ``GET /users/me/keys``,
+  ``GET /users/me/keys/{key}/accesses``
+* communities: ``GET /users/me`` (``communities_member[].community._id``)
 * producer datastores: ``GET /users/me`` (``communities_member[].community.datastore``)
 * per datastore: ``GET /datastores/{id}/offerings``,
   ``GET /datastores/{id}/offerings/{offering}``,
@@ -21,15 +24,26 @@ from ..core.cache_service import now_iso
 from ..core.models import (
     Catalog,
     CatalogItem,
+    COMMUNITY,
     CONSUMER_PERMISSION,
     DatastoreLoadError,
     DatastoreRef,
     ENDPOINT,
+    KEY_ACCESS,
     OFFERING,
     PRODUCER_PERMISSION,
+    USER_KEY,
+    USER_TOTAL,
 )
 from .api_client import ApiClient, extract_id
-from .progress import CancelCheck, ProgressCallback, ProgressEvent, never_cancelled, noop_progress
+from .progress import (
+    CancelCheck,
+    OperationCancelled,
+    ProgressCallback,
+    ProgressEvent,
+    never_cancelled,
+    noop_progress,
+)
 
 
 def _quote(value: str) -> str:
@@ -50,7 +64,14 @@ def list_datastore_refs(client: ApiClient, is_cancelled: CancelCheck = never_can
             seen.add(datastore_id)
             technical_name = str(community.get("technical_name") or "")
             name = str(community.get("name") or technical_name or datastore_id)
-            refs.append(DatastoreRef(datastore_id=datastore_id, name=name, technical_name=technical_name))
+            refs.append(
+                DatastoreRef(
+                    datastore_id=datastore_id,
+                    name=name,
+                    technical_name=technical_name,
+                    community_id=extract_id(community),
+                )
+            )
     return refs
 
 
@@ -72,6 +93,80 @@ def _consumer_permissions(client: ApiClient, is_cancelled: CancelCheck) -> list[
                 service_type=", ".join(service_types),
             )
         )
+    return items
+
+
+def _user_total() -> CatalogItem:
+    return CatalogItem(
+        kind=USER_TOTAL,
+        label="Ma consommation (tous services)",
+        stats_path="/users/me/stats",
+        object_id="me",
+    )
+
+
+def _community_items(refs: list[DatastoreRef]) -> list[CatalogItem]:
+    return [
+        CatalogItem(
+            kind=COMMUNITY,
+            label=ref.name,
+            stats_path=f"/communities/{_quote(ref.community_id)}/stats",
+            datastore_name=ref.name,
+            datastore_id=ref.datastore_id,
+            object_id=ref.community_id,
+        )
+        for ref in refs
+        if ref.community_id
+    ]
+
+
+def _user_keys(client: ApiClient, is_cancelled: CancelCheck, errors: list) -> list[CatalogItem]:
+    """Keys and their accesses. Only ``_id``, ``name`` and ``type`` of a key are
+    read: the list route carries no secret and none is ever stored."""
+    items: list[CatalogItem] = []
+    try:
+        keys = client.get_all_pages("/users/me/keys", is_cancelled=is_cancelled)
+    except OperationCancelled:
+        raise
+    except Exception as exc:  # noqa: BLE001 - keys are optional, never block the load
+        errors.append(DatastoreLoadError(datastore_id="", datastore_name="Mes clés", stage="keys", message=str(exc)))
+        return items
+    for key in keys:
+        key_id = extract_id(key)
+        name = str(key.get("name") or key_id)
+        key_path = f"/users/me/keys/{_quote(key_id)}"
+        items.append(
+            CatalogItem(
+                kind=USER_KEY,
+                label=f"{name} ({key.get('type')})" if key.get("type") else name,
+                stats_path=f"{key_path}/stats",
+                object_id=key_id,
+            )
+        )
+        try:
+            accesses = client.get_all_pages(f"{key_path}/accesses", is_cancelled=is_cancelled)
+        except OperationCancelled:
+            raise
+        except Exception as exc:  # noqa: BLE001 - one key must not hide the others
+            errors.append(
+                DatastoreLoadError(datastore_id="", datastore_name=f"Clé {name}", stage="accesses", message=str(exc))
+            )
+            continue
+        for access in accesses:
+            access_id = extract_id(access)
+            offering = access.get("offering") or {}
+            layer = str(offering.get("layer_name") or extract_id(offering) or access_id)
+            items.append(
+                CatalogItem(
+                    kind=KEY_ACCESS,
+                    label=f"{name} → {layer}",
+                    stats_path=f"{key_path}/accesses/{_quote(access_id)}/stats",
+                    offering_name=layer,
+                    offering_id=extract_id(offering),
+                    service_type=str(offering.get("type") or ""),
+                    object_id=access_id,
+                )
+            )
     return items
 
 
@@ -192,8 +287,8 @@ def build_catalog(
     datastore_filter: "set[str] | None" = None,
 ) -> Catalog:
     """``datastore_filter``, when given, restricts the (slow) per-datastore
-    loop to those ids - consumer permissions are always fetched, since they
-    are not tied to any one datastore."""
+    loop (and the community totals) to those ids - the account-level objects
+    are always fetched, since they are not tied to any one datastore."""
     items: list[CatalogItem] = []
     errors: list[DatastoreLoadError] = []
 
@@ -204,6 +299,11 @@ def build_catalog(
 
     progress_callback(ProgressEvent("consumer_permissions", "Récupération des permissions consommateur"))
     items.extend(_consumer_permissions(client, is_cancelled))
+
+    progress_callback(ProgressEvent("keys", "Récupération de vos clés et de leurs accès"))
+    items.append(_user_total())
+    items.extend(_user_keys(client, is_cancelled, errors))
+    items.extend(_community_items(refs))
 
     datastore_list = [(ref.datastore_id, ref.name) for ref in refs]
     for index, (datastore_id, datastore_name) in enumerate(datastore_list, 1):
