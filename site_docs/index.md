@@ -2,9 +2,17 @@
 
 Ce plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS : ce que vous consommez, et ce que consomment vos données.
 
-![La synthèse hebdomadaire d'un entrepôt](images/synthese.png)
+## La démonstration en deux minutes
 
-*Toutes les captures de ce site montrent des données fictives.*
+<video controls preload="metadata" poster="images/synthese.png" style="width: 100%; height: auto;">
+  <source src="videos/demo.mp4" type="video/mp4">
+  <track src="videos/demo.vtt" kind="subtitles" srclang="fr" label="Français" default>
+  Votre navigateur ne lit pas la vidéo : <a href="videos/demo.mp4">téléchargez-la</a>.
+</video>
+
+La vidéo est sans son, avec des sous-titres en français.
+
+*La vidéo et toutes les captures de ce site montrent des données fictives.*
 
 ## Ce que vous pouvez faire
 

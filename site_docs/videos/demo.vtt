@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:03.467 --> 00:00:08.000
+Le plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS.
+
+00:00:08.000 --> 00:00:12.133
+Commencez par charger le catalogue depuis la plateforme.
+
+00:00:12.133 --> 00:00:21.267
+Choisissez les entrepôts à charger : moins il y en a, plus c'est rapide.
+
+00:00:21.267 --> 00:00:25.333
+Vos objets sont chargés : entrepôts, offres, clés et permissions.
+
+00:00:25.333 --> 00:00:29.533
+Côté producteur, les objets sont rangés par type puis par entrepôt.
+
+00:00:29.533 --> 00:00:35.333
+Sélectionnez l'entrepôt sous « Offerings » pour prendre toutes ses offres d'un coup.
+
+00:00:35.333 --> 00:00:37.933
+Ouvrez le Dashboard.
+
+00:00:37.933 --> 00:00:43.200
+Un clic sur « Mois » interroge la plateforme pour le dernier mois complet.
+
+00:00:43.200 --> 00:00:48.600
+La synthèse compare la période à la précédente : requêtes, volume, moyenne par jour.
+
+00:00:48.600 --> 00:00:52.400
+Le graphique répartit les requêtes par jour et par service…
+
+00:00:52.400 --> 00:00:56.200
+… et à droite figure le classement des produits.
+
+00:00:56.200 --> 00:01:00.733
+Au-delà de 30 jours, un bandeau précise d'où vient le détail par produit.
+
+00:01:00.733 --> 00:01:04.333
+Semaine, trimestre et année fonctionnent de la même façon.
+
+00:01:04.333 --> 00:01:09.133
+Le contrôle de fiabilité vérifie les journées récentes, une par une.
+
+00:01:09.133 --> 00:01:13.067
+Basculez le graphique en volume transféré…
+
+00:01:13.067 --> 00:01:21.000
+… ou affichez les valeurs dans un tableau.
+
+00:01:21.000 --> 00:01:25.200
+Pour suivre votre propre consommation, allez dans « Consommateur ».
+
+00:01:25.200 --> 00:01:30.133
+« Ma consommation » est en tête de liste, suivie de vos clés et de leurs accès.
+
+00:01:30.133 --> 00:01:34.267
+Ajoutez-la à la sélection.
+
+00:01:34.267 --> 00:01:38.667
+De retour au Dashboard, demandez la semaine.
+
+00:01:38.667 --> 00:01:42.667
+La synthèse montre maintenant votre consommation.
+
+00:01:42.667 --> 00:01:47.733
+Le choix en haut permet de revenir à vos données sans réinterroger la plateforme.
+
+00:01:47.733 --> 00:01:51.067
+Enfin, exportez les résultats.
+
+00:01:51.067 --> 00:01:56.667
+Le classeur Excel reprend les données de la période, avec ses graphiques.
