@@ -231,7 +231,8 @@ class Camera:
             return f"{int(seconds // 3600):02d}:{int(seconds // 60) % 60:02d}:{seconds % 60:06.3f}"
 
         ends = [frame for frame, _ in self.cues[1:]] + [self.frames]
-        blocks = [f"{stamp(start)} --> {stamp(end)}\n{text}" for (start, text), end in zip(self.cues, ends) if text]
+        line = f"{100 * (BAR + BODY) / HEIGHT + 0.5:.1f}%"  # inside the empty band under the window
+        blocks = [f"{stamp(start)} --> {stamp(end)} line:{line}\n{text}" for (start, text), end in zip(self.cues, ends) if text]
         path.write_text("WEBVTT\n\n" + "\n\n".join(blocks) + "\n", encoding="utf-8")
 
 

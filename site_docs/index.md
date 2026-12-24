@@ -4,6 +4,12 @@ Ce plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS : ce q
 
 ## La démonstration en deux minutes
 
+<style>
+  /* subtitles stay small enough to fit the band under the plugin window */
+  video::cue { font-size: clamp(11px, 1.6vw, 17px); }
+  video:fullscreen::cue { font-size: 2.6vh; }
+</style>
+
 <video controls preload="metadata" poster="images/synthese.png" style="width: 100%; height: auto;">
   <source src="videos/demo.mp4" type="video/mp4">
   <track src="videos/demo.vtt" kind="subtitles" srclang="fr" label="Français" default>
