@@ -23,7 +23,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ..charts.summary_charts import BAD_COLOR, DayStrip, HorizontalBars, StackedBarChart, service_color
 from ..core.formatting import fr_bytes, fr_change, fr_compact, fr_int
-from ..core.summary_service import VIEWS, view_label
+from ..core.summary_service import SCOPES, VIEWS, view_label
 
 MAX_PRODUCTS = 8
 
@@ -68,6 +68,7 @@ class SummaryWidget(QScrollArea):
     viewRequested = pyqtSignal(str, int)  # view key, offset from the current period
     otherPeriodRequested = pyqtSignal()
     exportRequested = pyqtSignal()
+    scopeRequested = pyqtSignal(str)  # "producer" or "consumer"
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -91,6 +92,18 @@ class SummaryWidget(QScrollArea):
         self.export_button.clicked.connect(self.exportRequested.emit)
         title_row.addWidget(self.export_button)
         root.addLayout(title_row)
+
+        scope_row = QHBoxLayout()
+        self.scope_buttons = {}
+        for key, label in SCOPES:
+            button = QPushButton(label)
+            button.setCheckable(True)
+            button.setVisible(False)
+            button.clicked.connect(lambda _checked, scope=key: self.scopeRequested.emit(scope))
+            self.scope_buttons[key] = button
+            scope_row.addWidget(button)
+        scope_row.addStretch()
+        root.addLayout(scope_row)
 
         period_row = QHBoxLayout()
         self.view_buttons = {}
@@ -205,6 +218,12 @@ class SummaryWidget(QScrollArea):
         )
 
     # -- content -----------------------------------------------------------
+    def set_scopes(self, available: list, current: str) -> None:
+        """The choice is only offered when both kinds of objects were queried."""
+        for key, button in self.scope_buttons.items():
+            button.setVisible(len(available) > 1 and key in available)
+            button.setChecked(key == current)
+
     def set_summary(self, summary, period, view=None, offset: int = -1) -> None:
         self._summary, self._view, self._offset = summary, view, offset
         start, end = period.requested_start[:10], period.requested_end[:10]

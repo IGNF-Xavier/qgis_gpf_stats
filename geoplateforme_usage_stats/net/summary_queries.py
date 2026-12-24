@@ -8,7 +8,7 @@ from typing import Optional
 
 from ..core.models import COMMUNITY, OFFERING, STATUS_ERROR, STATUS_NOT_CONNECTED, PeriodConfig
 from ..core.period_service import iso
-from ..core.summary_service import checkable_days, headline_level
+from ..core.summary_service import checkable_days, headline_level, scopes_present
 from .api_client import ApiClient, ApiError
 from .progress import CancelCheck, ProgressCallback, ProgressEvent, never_cancelled, noop_progress
 from .stats_service import PAGE_SIZE, fetch_many, fetch_stats
@@ -57,7 +57,10 @@ def fetch_context(
         progress_callback=progress_callback, is_cancelled=is_cancelled,
     )
 
-    head = [r for r in results if r.item.kind == headline_level(results)]
+    head = []
+    for scope in scopes_present(results):
+        scoped = [r for r in results if r.item.scope == scope]
+        head += [r for r in scoped if r.item.kind == headline_level(scoped)]
     # A community total queried as a reference may become the headline figure.
     head += [r for r in context.references if r.item.kind == COMMUNITY]
     start, end = (iso(value) for value in previous_window)

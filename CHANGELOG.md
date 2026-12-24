@@ -2,6 +2,13 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [7.6.1] - 2026-12-24
+
+### Corrigé
+- Avec des sélections des deux côtés, « Ma consommation » était interrogée mais absente de la synthèse. Un choix **Mes données / Ma consommation** apparaît désormais, et la synthèse s'ouvre sur l'onglet de sélection consulté en dernier.
+- Une période calendaire comptait un jour de moins (29 pour novembre, 6 pour une semaine) : la moyenne par jour de la synthèse était surévaluée, jusqu'à 17 % sur une semaine.
+- Les boîtes d'export s'ouvraient dans le dossier d'installation de QGIS avec un nom daté de la version 7.0 : elles proposent désormais Documents et la date du jour.
+
 ## [7.6.0] - 2026-12-24
 
 ### Ajouté

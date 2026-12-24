@@ -6,6 +6,7 @@ at its boundary and calls into this module for every rule.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -85,7 +86,9 @@ def compute_preset_range(preset: str, now: datetime) -> tuple[datetime, datetime
 
 
 def duration_days(start: datetime, end: datetime) -> int:
-    return max(0, int((end - start).total_seconds() // 86400))
+    """Days covered: a calendar month ending at 23:59:59.999 counts all of them,
+    a day begun counts too. The first minute beyond a full day is ignored."""
+    return max(0, math.ceil(((end - start).total_seconds() - 60) / 86400))
 
 
 def has_fine_step(start: datetime, now: Optional[datetime] = None) -> bool:

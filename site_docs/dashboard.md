@@ -2,6 +2,8 @@
 
 ## Synthèse
 
+Quand la sélection contient à la fois des objets producteur et des objets consommateur, deux boutons apparaissent : **Mes données** et **Ma consommation**. Ils changent de point de vue sans réinterroger la plateforme.
+
 | Élément | Contenu |
 |---|---|
 | Semaine, Mois, Trimestre, Année | la dernière période complète ; ◀ ▶ pour en changer |

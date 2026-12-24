@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from qgis.core import QgsApplication
+from qgis.PyQt.QtCore import QStandardPaths
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -31,7 +32,7 @@ from ..core.export_context import build_export_context
 from ..core.group_service import GroupService
 from ..core.models import COMMUNITY, ENDPOINT, KEY_ACCESS, PRODUCER_PERMISSION, USER_KEY
 from ..core.period_service import PeriodValidationError, parse_iso
-from ..core.summary_service import build_summary, previous_range, reference_items, view_range
+from ..core.summary_service import build_summary, previous_range, reference_items, scopes_present, view_range
 from ..exporters import csv_exporter, datastore_csv_exporter, xlsx_exporter
 from ..net.api_client import ApiClient
 from ..net.qgis_transport import QgsTransport
@@ -50,6 +51,15 @@ from .settings_dialog import SettingsDialog
 from .summary_widget import SummaryWidget
 
 CACHE_MAX_AGE_SECONDS = 6 * 3600
+
+
+def _documents() -> str:
+    """Without a starting folder the dialogs open in QGIS's install directory."""
+    return QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+
+
+def _export_name() -> str:
+    return f"stats_geoplateforme_{datetime.now():%Y-%m-%d}"
 
 
 @dataclass
@@ -79,7 +89,7 @@ class MainDialog(QDialog):
         self._active_task = None
         self._active_dialog = None
 
-        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.6.0")
+        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.6.1")
         self.resize(1500, 980)
         root = QVBoxLayout(self)
 
@@ -126,6 +136,9 @@ class MainDialog(QDialog):
         self.summary.viewRequested.connect(self._show_view)
         self.summary.otherPeriodRequested.connect(lambda: self.tabs.setCurrentWidget(self.producer_selector))
         self.summary.exportRequested.connect(self._export_xlsx)
+        self.summary.scopeRequested.connect(self._show_summary)
+        self._summary_inputs = None
+        self._selection_scope = "consumer"  # of the selection tab visited last
         self.dashboard_tabs = QTabWidget()
         self.dashboard_tabs.addTab(self.summary, "Synthèse")
         self.dashboard_tabs.addTab(self.dashboard, "Détails")
@@ -135,6 +148,7 @@ class MainDialog(QDialog):
         self.tabs.addTab(self.dashboard_tabs, "Dashboard")
         self.tabs.addTab(self.datastore_info_tab, "Datastores")
         self.tabs.currentChanged.connect(self._update_context_panels_visibility)
+        self.tabs.currentChanged.connect(self._remember_selection_scope)
         root.addWidget(self.tabs, 1)
 
         # The period only drives a query launched from Consommateur/Producteur ;
@@ -479,6 +493,30 @@ class MainDialog(QDialog):
                     expanded.append(member)
         return expanded
 
+    def _remember_selection_scope(self, index: int) -> None:
+        current = self.tabs.widget(index)
+        if current is self.consumer_selector:
+            self._selection_scope = "consumer"
+        elif current is self.producer_selector:
+            self._selection_scope = "producer"
+
+    def _show_summary(self, scope: str) -> None:
+        """Synthèse of one scope of the last query, without querying again."""
+        if self._summary_inputs is None:
+            return
+        results, context, config, catalog_items, view, offset = self._summary_inputs
+        available = scopes_present(results)
+        if scope not in available:
+            scope = available[0] if available else scope
+        producer = scope == "producer"
+        summary = build_summary(
+            [r for r in results if r.item.scope == scope],
+            context.references if producer else [], context.previous,
+            context.rollups if producer else {}, config, catalog_items, view,
+        )
+        self.summary.set_scopes(available, scope)
+        self.summary.set_summary(summary, config, view, offset)
+
     def _show_view(self, view: str, offset: int) -> None:
         """Week / month / quarter / year buttons of the Synthèse."""
         self.period_panel.set_range(*view_range(view, offset, datetime.now(timezone.utc)))
@@ -531,11 +569,8 @@ class MainDialog(QDialog):
             self.period_config = config
             self.dashboard.set_data(self.results, self.groups, self.period_config)
             context = task.context
-            self.summary.set_summary(
-                build_summary(results, context.references, context.previous, context.rollups,
-                              config, catalog_items, view),
-                config, view, offset,
-            )
+            self._summary_inputs = (results, context, config, catalog_items, view, offset)
+            self._show_summary(self._selection_scope)
             self.tabs.setCurrentWidget(self.dashboard_tabs)
             missing = sum(1 for r in self.results if r.status == "with_usage" and not r.points and config.details_requested)
             self.status_label.setText(
@@ -561,10 +596,10 @@ class MainDialog(QDialog):
         if not self.results:
             QMessageBox.information(self, "Export", "Interrogez d'abord une sélection.")
             return
-        directory = QFileDialog.getExistingDirectory(self, "Choisir le dossier d'export CSV")
+        directory = QFileDialog.getExistingDirectory(self, "Choisir le dossier d'export CSV", _documents())
         if not directory:
             return
-        base_name, ok = QInputDialog.getText(self, "Export CSV", "Préfixe des fichiers :", text="stats_geoplateforme_7_0")
+        base_name, ok = QInputDialog.getText(self, "Export CSV", "Préfixe des fichiers :", text=_export_name())
         if not ok or not base_name.strip():
             return
         context = self._build_export_context()
@@ -575,7 +610,9 @@ class MainDialog(QDialog):
         if not self.results:
             QMessageBox.information(self, "Export", "Interrogez d'abord une sélection.")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Exporter l'analyse XLSX", "stats_geoplateforme_7_0.xlsx", "Excel (*.xlsx)")
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Exporter l'analyse XLSX", str(Path(_documents()) / f"{_export_name()}.xlsx"), "Excel (*.xlsx)"
+        )
         if not path:
             return
         if not path.lower().endswith(".xlsx"):
@@ -595,7 +632,7 @@ class MainDialog(QDialog):
                 self, "Export", "Chargez d'abord le détail d'au moins un datastore (bouton « Charger le détail des datastores cochés »).",
             )
             return
-        directory = QFileDialog.getExistingDirectory(self, "Choisir le dossier d'export")
+        directory = QFileDialog.getExistingDirectory(self, "Choisir le dossier d'export", _documents())
         if not directory:
             return
         base_name, ok = QInputDialog.getText(self, "Export Datastores", "Préfixe des fichiers :", text="stats_geoplateforme_datastores")

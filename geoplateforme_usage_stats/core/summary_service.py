@@ -119,6 +119,16 @@ def headline_level(results: list) -> Optional[str]:
     return next((kind for kind in HEADLINE_PRIORITY if kind in kinds), None)
 
 
+SCOPES = (("producer", "Mes données"), ("consumer", "Ma consommation"))
+
+
+def scopes_present(results: list) -> list[str]:
+    """Which of « my data » and « my consumption » the results cover: they
+    answer different questions and are never mixed in one summary."""
+    found = {r.item.scope for r in results}
+    return [key for key, _ in SCOPES if key in found]
+
+
 def headline_results(results: list, references: list, catalog_items: list) -> tuple[Optional[str], list]:
     """Level and results giving the headline figures. When every offering of the
     datastores looked at is selected, their community totals are used instead:

@@ -33,6 +33,15 @@ def test_fine_step_depends_on_the_age_of_the_start_date():
     assert ps.has_fine_step(datetime(2026, 11, 1, tzinfo=timezone.utc), now) is False
 
 
+def test_duration_counts_every_day_covered():
+    start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    assert ps.duration_days(start, datetime(2026, 11, 30, 23, 59, 59, 999000, tzinfo=timezone.utc)) == 30
+    assert ps.duration_days(start, datetime(2026, 11, 8, tzinfo=timezone.utc)) == 7
+    assert ps.duration_days(start, datetime(2026, 11, 8, 0, 0, 30, tzinfo=timezone.utc)) == 7
+    assert ps.duration_days(start, datetime(2026, 11, 4, 9, tzinfo=timezone.utc)) == 4
+    assert ps.duration_days(start, start) == 0
+
+
 def test_resolve_grain_auto():
     assert ps.resolve_grain("auto", 10) == "day"
     assert ps.resolve_grain("auto", 90) == "month"

@@ -1,9 +1,9 @@
-# Statistiques analytiques Géoplateforme — 7.6.0 — Guide utilisateur
+# Statistiques analytiques Géoplateforme — 7.6.1 — Guide utilisateur
 
 ## 1. Installation
 
 1. Dans QGIS : **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**.
-2. Sélectionnez `geoplateforme_usage_stats_plugin_7.6.0.zip`.
+2. Sélectionnez `geoplateforme_usage_stats_plugin_7.6.1.zip`.
 3. Activez l'extension. Un menu **Statistiques analytiques Géoplateforme** apparaît dans **Extensions**.
 
 Prérequis : QGIS 3.40 ou supérieur (testé sur 3.40.4). Aucune dépendance à installer séparément (voir `DEPENDANCES.md`).
@@ -58,7 +58,7 @@ Deux onglets :
 
 ### Dashboard
 
-L'onglet Dashboard a deux sous-onglets : **Synthèse** (semaine, mois, trimestre ou année, comparaison à la période précédente, contrôle de fiabilité) et **Détails** (filtres par niveau, groupe, entrepôt et type de service). Le guide complet avec tutoriels est sur <https://ignf-xavier.github.io/qgis_gpf_stats/>.
+L'onglet Dashboard a deux sous-onglets : **Synthèse** (semaine, mois, trimestre ou année, comparaison à la période précédente, contrôle de fiabilité) et **Détails** (filtres par niveau, groupe, entrepôt et type de service). Quand des objets sont sélectionnés des deux côtés, la synthèse propose **Mes données** ou **Ma consommation**. Le guide complet avec tutoriels est sur <https://ignf-xavier.github.io/qgis_gpf_stats/>.
 
 ### Consommation personnelle, clés et communautés
 
