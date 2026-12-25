@@ -2,46 +2,50 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
+    </url>
+    <url>
+         <loc>https://ignf-xavier.github.io/qgis_gpf_stats/automatiser/</loc>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/chiffres/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/dashboard/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/depannage/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/entrepots/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/exports/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/installation/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/tutoriel-consommation/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/tutoriel-groupes/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/tutoriel-premiers-pas/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
     <url>
          <loc>https://ignf-xavier.github.io/qgis_gpf_stats/tutoriel-rapport/</loc>
-         <lastmod>2026-12-24</lastmod>
+         <lastmod>2026-12-25</lastmod>
     </url>
 </urlset>
