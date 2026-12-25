@@ -44,6 +44,8 @@ if translator.load("qtbase_fr", location(getattr(QLibraryInfo, "LibraryPath", QL
     app.installTranslator(translator)
 
 from conftest import FakeTransport  # noqa: E402
+from geoplateforme_usage_stats.automation import common  # noqa: E402
+from geoplateforme_usage_stats.automation.provider import register  # noqa: E402
 from geoplateforme_usage_stats.net.api_client import ApiClient  # noqa: E402
 from geoplateforme_usage_stats.ui import main_dialog as md  # noqa: E402
 from geoplateforme_usage_stats.ui.datastore_selection_dialog import DatastoreSelectionDialog  # noqa: E402
@@ -254,7 +256,9 @@ class Iface:
 
 iface = Iface()
 os.chdir(WORK)  # the exported workbook lands here, and only its name is shown
-md.MainDialog._client = lambda self: client
+register()
+common.make_client = lambda: client
+md.MainDialog._connected = lambda self: True
 md.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: ("stats_demo.xlsx", ""))
 
 

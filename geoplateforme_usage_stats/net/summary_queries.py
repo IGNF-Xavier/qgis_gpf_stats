@@ -1,17 +1,20 @@
 """Extra queries needed by the « Synthèse » dashboard. None of them may make
-the main query fail: whatever cannot be read is simply left out."""
+the main query fail: whatever cannot be read is simply left out.
+
+The queries themselves are made by ``query(items, start, end, details,
+recompose)``: in the plugin, the « Statistiques d'usage » algorithm."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Callable, Optional
 
 from ..core.models import COMMUNITY, OFFERING, STATUS_ERROR, STATUS_NOT_CONNECTED, PeriodConfig
 from ..core.period_service import iso
 from ..core.summary_service import checkable_days, headline_level, scopes_present
-from .api_client import ApiClient, ApiError
+from .api_client import ApiClient
 from .progress import CancelCheck, ProgressCallback, ProgressEvent, never_cancelled, noop_progress
-from .stats_service import PAGE_SIZE, fetch_many, fetch_stats
+from .stats_service import fetch_many
 
 # Older than ROLLUP_AGE, so that the API answers with its daily rollups.
 ROLLUP_LOOKBACK = timedelta(days=40)
@@ -24,24 +27,17 @@ class SummaryContext:
     rollups: dict = field(default_factory=dict)  # item_id -> {day: hits}
 
 
-def _rollup(client: ApiClient, path: str, start: str, end: str, is_cancelled: CancelCheck) -> Optional[dict]:
-    try:
-        data, _, _ = client.get_json(
-            path,
-            (("start", start), ("end", end), ("details", "true"), ("page", "1"), ("limit", str(PAGE_SIZE))),
-            is_cancelled=is_cancelled,
-        )
-    except ApiError:
-        return None
-    days: dict[str, int] = {}
-    for row in data.get("details") or []:
-        day = str(row.get("begin_date") or "")[:10]
-        days[day] = days.get(day, 0) + int(row.get("hits") or 0)
-    return days
+def direct_query(client: ApiClient, progress_callback: ProgressCallback = noop_progress,
+                 is_cancelled: CancelCheck = never_cancelled, now: Optional[datetime] = None) -> Callable:
+    def query(items, start, end, details, recompose=True):
+        return fetch_many(client, items, start, end, details, progress_callback=progress_callback,
+                          is_cancelled=is_cancelled, recompose=recompose, now=now)
+
+    return query
 
 
 def fetch_context(
-    client: ApiClient,
+    query: Callable,
     results: list,
     references: list,
     previous_window: tuple,
@@ -52,10 +48,8 @@ def fetch_context(
 ) -> SummaryContext:
     now = now or datetime.now(timezone.utc)
     context = SummaryContext()
-    context.references = fetch_many(
-        client, references, period.requested_start, period.requested_end, period.details_requested,
-        progress_callback=progress_callback, is_cancelled=is_cancelled,
-    )
+    if references:
+        context.references = query(references, period.requested_start, period.requested_end, period.details_requested)
 
     head = []
     for scope in scopes_present(results):
@@ -63,22 +57,23 @@ def fetch_context(
         head += [r for r in scoped if r.item.kind == headline_level(scoped)]
     # A community total queried as a reference may become the headline figure.
     head += [r for r in context.references if r.item.kind == COMMUNITY]
-    start, end = (iso(value) for value in previous_window)
-    for index, result in enumerate(head, 1):
-        if is_cancelled():
-            return context
-        progress_callback(ProgressEvent("stats_item", f"Période précédente {index}/{len(head)}", index, len(head)))
-        before = fetch_stats(client, result.item, start, end, False, is_cancelled, now=now)
-        if before.status not in (STATUS_ERROR, STATUS_NOT_CONNECTED):
-            context.previous[result.item.item_id] = (before.hits, before.data_transfer)
+    if head and not is_cancelled():
+        progress_callback(ProgressEvent("stats_item", "Période précédente…"))
+        start, end = (iso(value) for value in previous_window)
+        for before in query([r.item for r in head], start, end, False):
+            if before.status not in (STATUS_ERROR, STATUS_NOT_CONNECTED):
+                context.previous[before.item.item_id] = (before.hits, before.data_transfer)
 
-    if period.details_requested and checkable_days(period.requested_start, period.requested_end, now):
-        offerings = [r for r in results if r.item.kind == OFFERING and r.hits]
-        for index, result in enumerate(offerings, 1):
-            if is_cancelled():
-                break
-            progress_callback(ProgressEvent("stats_item", f"Contrôle de fiabilité {index}/{len(offerings)}", index, len(offerings)))
-            days = _rollup(client, result.item.stats_path, iso(now - ROLLUP_LOOKBACK), period.requested_end, is_cancelled)
-            if days is not None:
-                context.rollups[result.item.item_id] = days
+    offerings = [r.item for r in results if r.item.kind == OFFERING and r.hits]
+    if offerings and not is_cancelled() and period.details_requested and checkable_days(
+            period.requested_start, period.requested_end, now):
+        progress_callback(ProgressEvent("stats_item", "Contrôle de fiabilité…"))
+        rollups = query(offerings, iso(now - ROLLUP_LOOKBACK), period.requested_end, True, False)
+        for rollup in rollups:
+            if rollup.status in (STATUS_ERROR, STATUS_NOT_CONNECTED):
+                continue
+            days: dict[str, int] = {}
+            for point in rollup.points:
+                days[point.period_start[:10]] = days.get(point.period_start[:10], 0) + point.hits
+            context.rollups[rollup.item.item_id] = days
     return context

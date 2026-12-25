@@ -1,8 +1,8 @@
 """Main plugin window: wires the core/net services, the background workers
 and every panel together. This module intentionally contains no business
-logic of its own (catalog building, coverage, aggregation, exports) - it
-only orchestrates calls into ``core``/``net``/``exporters`` and reflects
-their results in the widgets.
+logic of its own: loading, querying and exporting are done by the plugin's
+Processing algorithms (``automation/``), which it runs - directly for the
+quick exports, through background tasks for the rest.
 """
 from __future__ import annotations
 
@@ -27,15 +27,12 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from ..core import cache_service
-from ..core.export_context import build_export_context
+from ..automation import common
+from ..core import automation, cache_service, tables
 from ..core.group_service import GroupService
-from ..core.models import COMMUNITY, ENDPOINT, KEY_ACCESS, PRODUCER_PERMISSION, USER_KEY
+from ..core.models import COMMUNITY, ENDPOINT, KEY_ACCESS, PRODUCER_PERMISSION, USER_KEY, DatastoreRef
 from ..core.period_service import PeriodValidationError, parse_iso
 from ..core.summary_service import build_summary, previous_range, reference_items, scopes_present, view_range
-from ..exporters import csv_exporter, datastore_csv_exporter, xlsx_exporter
-from ..net.api_client import ApiClient
-from ..net.qgis_transport import QgsTransport
 from ..workers.tasks import CatalogLoadTask, DatastoreInfoTask, DatastoreListTask, StatsQueryTask
 from . import settings_store
 from .dashboard_widget import DashboardWidget
@@ -89,7 +86,7 @@ class MainDialog(QDialog):
         self._active_task = None
         self._active_dialog = None
 
-        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.6.1")
+        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.7.0")
         self.resize(1500, 980)
         root = QVBoxLayout(self)
 
@@ -207,7 +204,8 @@ class MainDialog(QDialog):
             )
 
     # -- catalog loading --------------------------------------------------
-    def _client(self) -> ApiClient | None:
+    def _connected(self) -> bool:
+        """Checks the connection before starting anything, with a way to fix it."""
         authcfg = settings_store.get_authcfg()
         if authcfg and authcfg not in QgsApplication.authManager().availableAuthMethodConfigs():
             QMessageBox.warning(
@@ -218,11 +216,11 @@ class MainDialog(QDialog):
             self._open_settings()
             authcfg = settings_store.get_authcfg()
             if authcfg not in QgsApplication.authManager().availableAuthMethodConfigs():
-                return None
+                return False
         if not authcfg:
             QMessageBox.warning(self, "Authentification", "Configurez d'abord une configuration OAuth2 (bouton « Configurer OAuth2… »).")
-            return None
-        return ApiClient(QgsTransport(authcfg))
+            return False
+        return True
 
     def _busy_buttons(self) -> tuple:
         return (
@@ -282,11 +280,10 @@ class MainDialog(QDialog):
                 "Une opération est déjà en cours ; patientez ou annulez-la avant d'en lancer une autre.",
             )
             return
-        client = self._client()
-        if client is None:
+        if not self._connected():
             return
 
-        list_task = DatastoreListTask(client)
+        list_task = DatastoreListTask()
         list_dialog = ProgressDialog("Liste des datastores accessibles", list_task, self)
 
         def on_list_loaded(refs):
@@ -303,7 +300,7 @@ class MainDialog(QDialog):
                 QMessageBox.information(self, "Datastores", "Sélectionnez au moins un datastore à actualiser.")
                 return
             settings_store.set_selected_datastore_ids(selected_ids)
-            self._start_catalog_load(client, selected_ids)
+            self._start_catalog_load(selected_ids)
 
         def on_list_failed(message, status):
             self._finish_task()
@@ -314,8 +311,8 @@ class MainDialog(QDialog):
         list_task.failed.connect(on_list_failed)
         self._start_task(list_task, list_dialog)
 
-    def _start_catalog_load(self, client: ApiClient, datastore_filter: set) -> None:
-        task = CatalogLoadTask(client, datastore_filter=datastore_filter)
+    def _start_catalog_load(self, datastore_filter: set) -> None:
+        task = CatalogLoadTask(datastore_filter=datastore_filter)
         dialog = ProgressDialog("Chargement du catalogue Géoplateforme", task, self)
 
         def on_loaded(catalog):
@@ -341,11 +338,10 @@ class MainDialog(QDialog):
                 "Une opération est déjà en cours ; patientez ou annulez-la avant d'en lancer une autre.",
             )
             return
-        client = self._client()
-        if client is None:
+        if not self._connected():
             return
 
-        task = DatastoreListTask(client)
+        task = DatastoreListTask()
         dialog = ProgressDialog("Liste des datastores accessibles", task, self)
 
         def on_loaded(refs):
@@ -369,11 +365,10 @@ class MainDialog(QDialog):
                 "Une opération est déjà en cours ; patientez ou annulez-la avant d'en lancer une autre.",
             )
             return
-        client = self._client()
-        if client is None:
+        if not self._connected():
             return
 
-        task = DatastoreInfoTask(client, refs)
+        task = DatastoreInfoTask(refs)
         dialog = ProgressDialog("Détail des datastores", task, self)
 
         def on_loaded(infos, errors):
@@ -540,8 +535,7 @@ class MainDialog(QDialog):
             QMessageBox.warning(self, "Sélection", "Ajoutez au moins un objet dans la liste des éléments sélectionnés.")
             return
 
-        client = self._client()
-        if client is None:
+        if not self._connected():
             return
 
         catalog_items = self.catalog.items if self.catalog else []
@@ -549,7 +543,7 @@ class MainDialog(QDialog):
             parse_iso(config.requested_start), parse_iso(config.requested_end), view, offset, datetime.now(timezone.utc)
         )
         task = StatsQueryTask(
-            client, items, config.requested_start, config.requested_end, config.details_requested,
+            items, config.requested_start, config.requested_end, config.details_requested,
             summary_request=(reference_items(items, catalog_items), window, config),
         )
         dialog = ProgressDialog("Interrogation des statistiques d'usage", task, self)
@@ -588,9 +582,18 @@ class MainDialog(QDialog):
         self._start_task(task, dialog)
 
     # -- exports --------------------------------------------------------
-    def _build_export_context(self):
-        errors = self.catalog.errors if self.catalog else []
-        return build_export_context(self.results, self.groups, self.period_config, errors)
+    def _export_results(self, **destination) -> list:
+        """Runs the export algorithm on the last query; returns the files written."""
+        grains = [key for key, _ in automation.GRAINS]
+        outputs, _ = common.run("exporter", {
+            "RESULTATS": common.Table(tables.RESULT_COLUMNS, tables.result_rows(self.results, self.period_config)),
+            "POINTS": common.Table(tables.POINT_COLUMNS, tables.point_rows(self.results)),
+            "ERREURS": common.Table(tables.ERROR_COLUMNS,
+                                    tables.error_rows(self.catalog.errors if self.catalog else [])),
+            "PAS": grains.index(self.period_config.analysis_grain),
+            **destination,
+        })
+        return outputs["FICHIERS"].splitlines()
 
     def _export_csv(self) -> None:
         if not self.results:
@@ -602,8 +605,11 @@ class MainDialog(QDialog):
         base_name, ok = QInputDialog.getText(self, "Export CSV", "Préfixe des fichiers :", text=_export_name())
         if not ok or not base_name.strip():
             return
-        context = self._build_export_context()
-        written = csv_exporter.export_all_csv(directory, base_name.strip(), context)
+        try:
+            written = self._export_results(DOSSIER_CSV=directory, PREFIXE=base_name.strip())
+        except Exception as exc:  # noqa: BLE001 - surfaced to the user, not swallowed
+            QMessageBox.critical(self, "Export CSV", str(exc))
+            return
         QMessageBox.information(self, "Export CSV", "Fichiers écrits :\n" + "\n".join(Path(p).name for p in written))
 
     def _export_xlsx(self) -> None:
@@ -618,8 +624,7 @@ class MainDialog(QDialog):
         if not path.lower().endswith(".xlsx"):
             path += ".xlsx"
         try:
-            context = self._build_export_context()
-            xlsx_exporter.export_workbook(path, context)
+            self._export_results(XLSX=path)
         except Exception as exc:  # noqa: BLE001 - surfaced to the user, not swallowed
             QMessageBox.critical(self, "Export XLSX", str(exc))
             return
@@ -638,7 +643,18 @@ class MainDialog(QDialog):
         base_name, ok = QInputDialog.getText(self, "Export Datastores", "Préfixe des fichiers :", text="stats_geoplateforme_datastores")
         if not ok or not base_name.strip():
             return
-        written = datastore_csv_exporter.export_datastore_info_csv(directory, base_name.strip(), infos)
+        refs = [DatastoreRef(i.datastore_id, i.name, i.technical_name) for i in infos]
+        try:
+            outputs, _ = common.run("exporter_entrepots", {
+                "LISTE": common.Table(tables.DATASTORE_COLUMNS, tables.datastore_rows(refs, infos)),
+                "STOCKAGE": common.Table(tables.STORAGE_COLUMNS, tables.storage_rows(infos)),
+                "SERVICES": common.Table(tables.SERVICE_COLUMNS, tables.service_rows(infos)),
+                "DOSSIER_CSV": directory, "PREFIXE": base_name.strip(),
+            })
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Export Datastores", str(exc))
+            return
+        written = outputs["FICHIERS"].splitlines()
         QMessageBox.information(self, "Export Datastores", "Fichiers écrits :\n" + "\n".join(Path(p).name for p in written))
 
     def _open_settings(self) -> None:

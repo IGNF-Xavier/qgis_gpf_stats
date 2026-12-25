@@ -47,4 +47,5 @@ nav:
       - Comprendre les chiffres: chiffres.md
       - Entrepôts: entrepots.md
       - Exports: exports.md
+      - Automatiser (Processing et modèle): automatiser.md
   - Dépannage: depannage.md

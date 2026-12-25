@@ -1,9 +1,9 @@
-# Statistiques analytiques Géoplateforme — 7.6.1 — Guide utilisateur
+# Statistiques analytiques Géoplateforme — 7.7.0 — Guide utilisateur
 
 ## 1. Installation
 
 1. Dans QGIS : **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**.
-2. Sélectionnez `geoplateforme_usage_stats_plugin_7.6.1.zip`.
+2. Sélectionnez `geoplateforme_usage_stats_plugin_7.7.0.zip`.
 3. Activez l'extension. Un menu **Statistiques analytiques Géoplateforme** apparaît dans **Extensions**.
 
 Prérequis : QGIS 3.40 ou supérieur (testé sur 3.40.4). Aucune dépendance à installer séparément (voir `DEPENDANCES.md`).
@@ -97,6 +97,10 @@ Ces deux boutons (et le panneau Période dont ils dépendent) n'apparaissent que
 - **Exporter XLSX analytique…** : classeur à 10 feuilles (Dashboard, Synthese, Series_API, Series_analytiques, Series_groupes, Controle_couverture, Groupes, Periode, Journal_erreurs, **Glossaire**), directement exploitable dans Excel, avec graphiques intégrés. La feuille Dashboard n'affiche un indicateur, un tableau ou un graphique « Top 15 » pour un niveau que si ce niveau fait partie de la sélection interrogée — pas d'offerings sélectionnées, pas de tableau « Top 15 offerings ».
 
 Un exemple généré à partir de données synthétiques est fourni : `samples/stats_geoplateforme_7_0_synthetic.xlsx`.
+
+### Sans ouvrir la fenêtre
+
+La boîte à outils de traitements propose, sous **Géoplateforme – statistiques**, les algorithmes du plugin et le modèle **Rapport des usages** : voir <https://ignf-xavier.github.io/qgis_gpf_stats/automatiser/>.
 
 ## Glossaire
 

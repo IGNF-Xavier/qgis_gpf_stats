@@ -1,8 +1,8 @@
-# Guide développeur — 7.2.0
+# Guide développeur — 7.7.0
 
 ## Arborescence des sources
 
-Voir `ARCHITECTURE.md` pour le découpage complet. En bref : `core/` et la majeure partie de `net/` sont du Python pur (aucun `import qgis`), `workers/`, `charts/` et `ui/` sont Qt/QGIS.
+Voir `ARCHITECTURE.md` pour le découpage complet. En bref : `core/` et la majeure partie de `net/` sont du Python pur (aucun `import qgis`), `automation/`, `workers/`, `charts/` et `ui/` sont Qt/QGIS.
 
 ## Lancer les tests
 
@@ -11,13 +11,21 @@ python -m pip install pytest openpyxl   # openpyxl sert aussi de secours si le s
 python -m pytest tests/ -v
 ```
 
-Aucune installation de QGIS n'est nécessaire pour la suite `pytest` (73 tests). Les fichiers sous `ui/` ne sont pas testés par `pytest` (ils importent `qgis.PyQt`) ; pour les vérifier, un environnement QGIS avec accès à `qgis.utils.iface` est nécessaire (voir `RAPPORT_TESTS.md`, section vérifications QGIS).
+Aucune installation de QGIS n'est nécessaire pour la suite `pytest`. Les fichiers sous `ui/` et `automation/` ne sont pas testés par `pytest` (ils importent `qgis.PyQt`) ; pour les vérifier, un environnement QGIS avec accès à `qgis.utils.iface` est nécessaire (voir `RAPPORT_TESTS.md`, section vérifications QGIS).
 
 ## Ajouter une règle métier
 
 1. Elle va dans `core/` (ou `net/` si elle implique un appel réseau), jamais dans `ui/`.
 2. Écrire le test `pytest` correspondant dans `tests/` avant de brancher l'UI.
 3. Ne câbler l'UI qu'une fois le test vert.
+
+## Modifier un algorithme
+
+Une colonne échangée se déclare dans `core/tables.py`, avec sa conversion dans les deux sens (test dans `tests/test_automation.py`). Après un changement d'entrées ou de sorties, reconstruire le modèle livré :
+
+```bash
+python-qgis-ltr.bat tools/build_model.py site_docs/images/modele.png
+```
 
 ## Ajouter un champ à un export
 
@@ -43,4 +51,4 @@ Pas de docstring multi-lignes hors modules/fonctions publiques citées ci-dessus
 
 ## Compatibilité QGIS
 
-Testé sur QGIS 3.40.4-Bratislava (Windows). `metadata.txt` déclare `qgisMinimumVersion=3.40` et `qgisMaximumVersion=3.99`. Le seul point d'API QGIS un peu récent utilisé est `QNetworkRequest.setTransferTimeout` (protégé par un `try/except AttributeError` pour les builds Qt plus anciens) et `QgsTask` avec signaux personnalisés (stable depuis QGIS 3.x).
+Vérifié sur QGIS 3.44 et 4.4 (Windows). `metadata.txt` déclare `qgisMinimumVersion=3.40` et `qgisMaximumVersion=4.99`. Le seul point d'API QGIS un peu récent utilisé est `QNetworkRequest.setTransferTimeout` (protégé par un `try/except AttributeError` pour les builds Qt plus anciens) et `QgsTask` avec signaux personnalisés (stable depuis QGIS 3.x).

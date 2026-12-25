@@ -1,0 +1,507 @@
+<!DOCTYPE model>
+<Option type="Map">
+  <Option type="Map" name="children">
+    <Option type="Map" name="classeur">
+      <Option value="true" type="bool" name="active"/>
+      <Option name="alg_config"/>
+      <Option value="geoplateforme_stats:exporter" type="QString" name="alg_id"/>
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="3. Écrire le classeur" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="940" type="double" name="component_pos_x"/>
+      <Option value="520" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option name="dependencies"/>
+      <Option value="classeur" type="QString" name="id"/>
+      <Option type="Map" name="outputs">
+        <Option type="Map" name="classeur">
+          <Option value="classeur" type="QString" name="child_id"/>
+          <Option value="" type="QString" name="color"/>
+          <Option type="Map" name="comment">
+            <Option value="" type="QString" name="color"/>
+            <Option value="" type="QString" name="component_description"/>
+            <Option value="60" type="double" name="component_height"/>
+            <Option value="0" type="double" name="component_pos_x"/>
+            <Option value="0" type="double" name="component_pos_y"/>
+            <Option value="100" type="double" name="component_width"/>
+            <Option value="true" type="bool" name="outputs_collapsed"/>
+            <Option value="true" type="bool" name="parameters_collapsed"/>
+          </Option>
+          <Option value="Classeur Excel" type="QString" name="component_description"/>
+          <Option value="30" type="double" name="component_height"/>
+          <Option value="940" type="double" name="component_pos_x"/>
+          <Option value="660" type="double" name="component_pos_y"/>
+          <Option value="200" type="double" name="component_width"/>
+          <Option type="invalid" name="default_value"/>
+          <Option value="false" type="bool" name="mandatory"/>
+          <Option value="classeur" type="QString" name="name"/>
+          <Option value="XLSX" type="QString" name="output_name"/>
+          <Option value="true" type="bool" name="outputs_collapsed"/>
+          <Option value="true" type="bool" name="parameters_collapsed"/>
+        </Option>
+      </Option>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+      <Option type="Map" name="params">
+        <Option type="List" name="PAS">
+          <Option type="Map">
+            <Option value="2" type="int" name="source"/>
+            <Option value="0" type="int" name="static_value"/>
+          </Option>
+        </Option>
+        <Option type="List" name="POINTS">
+          <Option type="Map">
+            <Option value="statistiques" type="QString" name="child_id"/>
+            <Option value="POINTS" type="QString" name="output_name"/>
+            <Option value="1" type="int" name="source"/>
+          </Option>
+        </Option>
+        <Option type="List" name="PREFIXE">
+          <Option type="Map">
+            <Option value="2" type="int" name="source"/>
+            <Option value="stats_geoplateforme" type="QString" name="static_value"/>
+          </Option>
+        </Option>
+        <Option type="List" name="RESULTATS">
+          <Option type="Map">
+            <Option value="statistiques" type="QString" name="child_id"/>
+            <Option value="RESULTATS" type="QString" name="output_name"/>
+            <Option value="1" type="int" name="source"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+    <Option type="Map" name="objets">
+      <Option value="true" type="bool" name="active"/>
+      <Option name="alg_config"/>
+      <Option value="geoplateforme_stats:objets" type="QString" name="alg_id"/>
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="1. Lister les objets" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="260" type="double" name="component_pos_x"/>
+      <Option value="240" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option name="dependencies"/>
+      <Option value="objets" type="QString" name="id"/>
+      <Option name="outputs"/>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+      <Option type="Map" name="params">
+        <Option type="List" name="ENTREPOTS">
+          <Option type="Map">
+            <Option value="entrepots" type="QString" name="parameter_name"/>
+            <Option value="0" type="int" name="source"/>
+          </Option>
+        </Option>
+        <Option type="List" name="NIVEAUX">
+          <Option type="Map">
+            <Option value="niveaux" type="QString" name="parameter_name"/>
+            <Option value="0" type="int" name="source"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+    <Option type="Map" name="statistiques">
+      <Option value="true" type="bool" name="active"/>
+      <Option name="alg_config"/>
+      <Option value="geoplateforme_stats:statistiques" type="QString" name="alg_id"/>
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="2. Interroger les statistiques" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="620" type="double" name="component_pos_x"/>
+      <Option value="380" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option name="dependencies"/>
+      <Option value="statistiques" type="QString" name="id"/>
+      <Option type="Map" name="outputs">
+        <Option type="Map" name="resultats">
+          <Option value="statistiques" type="QString" name="child_id"/>
+          <Option value="" type="QString" name="color"/>
+          <Option type="Map" name="comment">
+            <Option value="" type="QString" name="color"/>
+            <Option value="" type="QString" name="component_description"/>
+            <Option value="60" type="double" name="component_height"/>
+            <Option value="0" type="double" name="component_pos_x"/>
+            <Option value="0" type="double" name="component_pos_y"/>
+            <Option value="100" type="double" name="component_width"/>
+            <Option value="true" type="bool" name="outputs_collapsed"/>
+            <Option value="true" type="bool" name="parameters_collapsed"/>
+          </Option>
+          <Option value="Bilan par objet" type="QString" name="component_description"/>
+          <Option value="30" type="double" name="component_height"/>
+          <Option value="260" type="double" name="component_pos_x"/>
+          <Option value="540" type="double" name="component_pos_y"/>
+          <Option value="200" type="double" name="component_width"/>
+          <Option type="invalid" name="default_value"/>
+          <Option value="true" type="bool" name="mandatory"/>
+          <Option value="resultats" type="QString" name="name"/>
+          <Option value="RESULTATS" type="QString" name="output_name"/>
+          <Option value="true" type="bool" name="outputs_collapsed"/>
+          <Option value="true" type="bool" name="parameters_collapsed"/>
+        </Option>
+        <Option type="Map" name="serie">
+          <Option value="statistiques" type="QString" name="child_id"/>
+          <Option value="" type="QString" name="color"/>
+          <Option type="Map" name="comment">
+            <Option value="" type="QString" name="color"/>
+            <Option value="" type="QString" name="component_description"/>
+            <Option value="60" type="double" name="component_height"/>
+            <Option value="0" type="double" name="component_pos_x"/>
+            <Option value="0" type="double" name="component_pos_y"/>
+            <Option value="100" type="double" name="component_width"/>
+            <Option value="true" type="bool" name="outputs_collapsed"/>
+            <Option value="true" type="bool" name="parameters_collapsed"/>
+          </Option>
+          <Option value="Chiffres par pas de temps" type="QString" name="component_description"/>
+          <Option value="30" type="double" name="component_height"/>
+          <Option value="520" type="double" name="component_pos_x"/>
+          <Option value="620" type="double" name="component_pos_y"/>
+          <Option value="200" type="double" name="component_width"/>
+          <Option type="invalid" name="default_value"/>
+          <Option value="false" type="bool" name="mandatory"/>
+          <Option value="serie" type="QString" name="name"/>
+          <Option value="SERIE" type="QString" name="output_name"/>
+          <Option value="true" type="bool" name="outputs_collapsed"/>
+          <Option value="true" type="bool" name="parameters_collapsed"/>
+        </Option>
+      </Option>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+      <Option type="Map" name="params">
+        <Option type="List" name="DERNIER_JOUR">
+          <Option type="Map">
+            <Option value="dernier_jour" type="QString" name="parameter_name"/>
+            <Option value="0" type="int" name="source"/>
+          </Option>
+        </Option>
+        <Option type="List" name="OBJETS">
+          <Option type="Map">
+            <Option value="objets" type="QString" name="child_id"/>
+            <Option value="OBJETS" type="QString" name="output_name"/>
+            <Option value="1" type="int" name="source"/>
+          </Option>
+        </Option>
+        <Option type="List" name="PAS">
+          <Option type="Map">
+            <Option value="2" type="int" name="source"/>
+            <Option value="0" type="int" name="static_value"/>
+          </Option>
+        </Option>
+        <Option type="List" name="PERIODE">
+          <Option type="Map">
+            <Option value="periode" type="QString" name="parameter_name"/>
+            <Option value="0" type="int" name="source"/>
+          </Option>
+        </Option>
+        <Option type="List" name="PREMIER_JOUR">
+          <Option type="Map">
+            <Option value="premier_jour" type="QString" name="parameter_name"/>
+            <Option value="0" type="int" name="source"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+  </Option>
+  <Option name="designerParameterValues"/>
+  <Option name="groupBoxes"/>
+  <Option type="Map" name="help">
+    <Option value="Xavier Thauvin" type="QString" name="ALG_CREATOR"/>
+    <Option value="Rapport d'usage de la Géoplateforme : liste les objets des entrepôts choisis, interroge leurs statistiques sur la période et écrit le classeur Excel : indiquez un fichier dans « Classeur Excel » pour l'obtenir. La connexion est celle choisie dans le plugin." type="QString" name="ALG_DESC"/>
+    <Option value="1.0" type="QString" name="ALG_VERSION"/>
+    <Option value="Noms séparés par des virgules. Vide : tous les entrepôts (plus long)." type="QString" name="entrepots"/>
+    <Option value="Les niveaux se recouvrent : ne les additionnez pas entre eux." type="QString" name="niveaux"/>
+    <Option value="Calculée à chaque exécution : « Dernier mois complet » sert tous les mois." type="QString" name="periode"/>
+  </Option>
+  <Option value="Version2" type="QString" name="internal_version"/>
+  <Option name="modelVariables"/>
+  <Option value="" type="QString" name="model_group"/>
+  <Option value="Rapport des usages" type="QString" name="model_name"/>
+  <Option value="" type="QString" name="outputGroup"/>
+  <Option name="outputOrder"/>
+  <Option type="Map" name="parameterDefinitions">
+    <Option type="Map" name="bilan_par_objet">
+      <Option value="true" type="bool" name="create_by_default"/>
+      <Option value="5" type="int" name="data_type"/>
+      <Option type="invalid" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Bilan par objet" type="QString" name="description"/>
+      <Option value="0" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option type="Map" name="metadata">
+        <Option value="statistiques" type="QString" name="_modelChildId"/>
+        <Option value="resultats" type="QString" name="_modelChildOutputName"/>
+        <Option value="geoplateforme_stats" type="QString" name="_modelChildProvider"/>
+      </Option>
+      <Option value="bilan_par_objet" type="QString" name="name"/>
+      <Option value="sink" type="QString" name="parameter_type"/>
+      <Option value="false" type="bool" name="supports_append"/>
+      <Option value="true" type="bool" name="supports_non_file_outputs"/>
+    </Option>
+    <Option type="Map" name="chiffres_par_pas_de_temps">
+      <Option value="true" type="bool" name="create_by_default"/>
+      <Option value="5" type="int" name="data_type"/>
+      <Option type="invalid" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Chiffres par pas de temps" type="QString" name="description"/>
+      <Option value="8" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option type="Map" name="metadata">
+        <Option value="statistiques" type="QString" name="_modelChildId"/>
+        <Option value="serie" type="QString" name="_modelChildOutputName"/>
+        <Option value="geoplateforme_stats" type="QString" name="_modelChildProvider"/>
+      </Option>
+      <Option value="chiffres_par_pas_de_temps" type="QString" name="name"/>
+      <Option value="sink" type="QString" name="parameter_type"/>
+      <Option value="false" type="bool" name="supports_append"/>
+      <Option value="true" type="bool" name="supports_non_file_outputs"/>
+    </Option>
+    <Option type="Map" name="classeur_excel">
+      <Option value="false" type="bool" name="create_by_default"/>
+      <Option type="invalid" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Classeur Excel" type="QString" name="description"/>
+      <Option value="Classeur Excel (*.xlsx)" type="QString" name="file_filter"/>
+      <Option value="8" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option type="Map" name="metadata">
+        <Option value="classeur" type="QString" name="_modelChildId"/>
+        <Option value="classeur" type="QString" name="_modelChildOutputName"/>
+        <Option value="geoplateforme_stats" type="QString" name="_modelChildProvider"/>
+      </Option>
+      <Option value="classeur_excel" type="QString" name="name"/>
+      <Option value="fileDestination" type="QString" name="parameter_type"/>
+      <Option value="true" type="bool" name="supports_non_file_outputs"/>
+    </Option>
+    <Option type="Map" name="dernier_jour">
+      <Option value="1" type="int" name="data_type"/>
+      <Option type="invalid" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Dernier jour (dates choisies)" type="QString" name="description"/>
+      <Option value="8" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option value="" type="datetime" name="max"/>
+      <Option name="metadata"/>
+      <Option value="" type="datetime" name="min"/>
+      <Option value="dernier_jour" type="QString" name="name"/>
+      <Option value="datetime" type="QString" name="parameter_type"/>
+    </Option>
+    <Option type="Map" name="entrepots">
+      <Option type="invalid" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Entrepôt(s) (vide : tous)" type="QString" name="description"/>
+      <Option value="8" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option name="metadata"/>
+      <Option value="false" type="bool" name="multiline"/>
+      <Option value="entrepots" type="QString" name="name"/>
+      <Option value="string" type="QString" name="parameter_type"/>
+    </Option>
+    <Option type="Map" name="niveaux">
+      <Option value="true" type="bool" name="allow_multiple"/>
+      <Option type="List" name="default">
+        <Option value="0" type="int"/>
+        <Option value="1" type="int"/>
+      </Option>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Niveaux" type="QString" name="description"/>
+      <Option value="0" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option name="metadata"/>
+      <Option value="niveaux" type="QString" name="name"/>
+      <Option type="StringList" name="options">
+        <Option value="Total de l'entrepôt" type="QString"/>
+        <Option value="Services (endpoints)" type="QString"/>
+        <Option value="Offres" type="QString"/>
+        <Option value="Permissions accordées (producteur)" type="QString"/>
+        <Option value="Ma consommation (total)" type="QString"/>
+        <Option value="Mes clés" type="QString"/>
+        <Option value="Accès de mes clés" type="QString"/>
+        <Option value="Permissions reçues (consommateur)" type="QString"/>
+      </Option>
+      <Option value="enum" type="QString" name="parameter_type"/>
+      <Option value="false" type="bool" name="uses_static_strings"/>
+    </Option>
+    <Option type="Map" name="periode">
+      <Option value="false" type="bool" name="allow_multiple"/>
+      <Option value="1" type="int" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Période" type="QString" name="description"/>
+      <Option value="0" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option name="metadata"/>
+      <Option value="periode" type="QString" name="name"/>
+      <Option type="StringList" name="options">
+        <Option value="Dernière semaine complète" type="QString"/>
+        <Option value="Dernier mois complet" type="QString"/>
+        <Option value="Dernier trimestre complet" type="QString"/>
+        <Option value="Dernière année complète" type="QString"/>
+        <Option value="Mois en cours" type="QString"/>
+        <Option value="7 derniers jours" type="QString"/>
+        <Option value="30 derniers jours" type="QString"/>
+        <Option value="Dates choisies" type="QString"/>
+      </Option>
+      <Option value="enum" type="QString" name="parameter_type"/>
+      <Option value="false" type="bool" name="uses_static_strings"/>
+    </Option>
+    <Option type="Map" name="premier_jour">
+      <Option value="1" type="int" name="data_type"/>
+      <Option type="invalid" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option value="Premier jour (dates choisies)" type="QString" name="description"/>
+      <Option value="8" type="int" name="flags"/>
+      <Option value="" type="QString" name="help"/>
+      <Option value="" type="datetime" name="max"/>
+      <Option name="metadata"/>
+      <Option value="" type="datetime" name="min"/>
+      <Option value="premier_jour" type="QString" name="name"/>
+      <Option value="datetime" type="QString" name="parameter_type"/>
+    </Option>
+  </Option>
+  <Option type="StringList" name="parameterOrder">
+    <Option value="entrepots" type="QString"/>
+    <Option value="niveaux" type="QString"/>
+    <Option value="periode" type="QString"/>
+    <Option value="premier_jour" type="QString"/>
+    <Option value="dernier_jour" type="QString"/>
+    <Option value="bilan_par_objet" type="QString"/>
+    <Option value="chiffres_par_pas_de_temps" type="QString"/>
+    <Option value="classeur_excel" type="QString"/>
+  </Option>
+  <Option type="Map" name="parameters">
+    <Option type="Map" name="dernier_jour">
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="Dernier jour (dates choisies)" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="1100" type="double" name="component_pos_x"/>
+      <Option value="60" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option value="dernier_jour" type="QString" name="name"/>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+    </Option>
+    <Option type="Map" name="entrepots">
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="Entrepôt(s) (vide : tous)" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="140" type="double" name="component_pos_x"/>
+      <Option value="60" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option value="entrepots" type="QString" name="name"/>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+    </Option>
+    <Option type="Map" name="niveaux">
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="Niveaux" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="380" type="double" name="component_pos_x"/>
+      <Option value="60" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option value="niveaux" type="QString" name="name"/>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+    </Option>
+    <Option type="Map" name="periode">
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="Période" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="620" type="double" name="component_pos_x"/>
+      <Option value="60" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option value="periode" type="QString" name="name"/>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+    </Option>
+    <Option type="Map" name="premier_jour">
+      <Option value="" type="QString" name="color"/>
+      <Option type="Map" name="comment">
+        <Option value="" type="QString" name="color"/>
+        <Option value="" type="QString" name="component_description"/>
+        <Option value="60" type="double" name="component_height"/>
+        <Option value="0" type="double" name="component_pos_x"/>
+        <Option value="0" type="double" name="component_pos_y"/>
+        <Option value="100" type="double" name="component_width"/>
+        <Option value="true" type="bool" name="outputs_collapsed"/>
+        <Option value="true" type="bool" name="parameters_collapsed"/>
+      </Option>
+      <Option value="Premier jour (dates choisies)" type="QString" name="component_description"/>
+      <Option value="30" type="double" name="component_height"/>
+      <Option value="860" type="double" name="component_pos_x"/>
+      <Option value="60" type="double" name="component_pos_y"/>
+      <Option value="200" type="double" name="component_width"/>
+      <Option value="premier_jour" type="QString" name="name"/>
+      <Option value="true" type="bool" name="outputs_collapsed"/>
+      <Option value="true" type="bool" name="parameters_collapsed"/>
+    </Option>
+  </Option>
+</Option>

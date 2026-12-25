@@ -27,6 +27,7 @@ La vidéo est sans son, avec des sous-titres en français.
 | Utilisateur de services | combien vous consommez, par clé et par accès | [Suivre ma consommation](tutoriel-consommation.md) |
 | Producteur de données | si vos données sont utilisées, et par quels services | [Un rapport mensuel](tutoriel-rapport.md) |
 | Chargé de produit | comparer des périodes et regrouper des offres | [Regrouper des offres](tutoriel-groupes.md) |
+| Tout profil | refaire le même rapport sans repasser par la fenêtre | [Automatiser](automatiser.md) |
 
 ## Compatibilité
 

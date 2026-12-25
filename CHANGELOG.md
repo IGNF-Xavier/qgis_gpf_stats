@@ -2,6 +2,16 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [7.7.0] - 2026-12-25
+
+### Ajouté
+- Algorithmes **Processing**, sous « Géoplateforme – statistiques » : lister les objets, statistiques d'usage, exporter les résultats, lister les entrepôts et leur stockage, exporter les entrepôts.
+- Modèle **Rapport des usages** (`rapport_des_usages.model3`) : objets, statistiques, classeur Excel, sur une période recalculée à chaque exécution.
+- Page [Automatiser](https://ignf-xavier.github.io/qgis_gpf_stats/automatiser/) dans la documentation.
+
+### Modifié
+- La fenêtre charge, interroge et exporte par ces mêmes algorithmes : un seul code pour l'écran, la boîte à outils et les modèles. Les chiffres affichés et les fichiers produits restent les mêmes.
+
 ## [7.6.1] - 2026-12-24
 
 ### Corrigé

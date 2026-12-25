@@ -1,5 +1,7 @@
+from qgis.core import QgsApplication
 from qgis.PyQt.QtWidgets import QAction
 
+from .automation.provider import register
 from .ui.main_dialog import MainDialog
 from .ui.settings_dialog import SettingsDialog
 
@@ -11,8 +13,14 @@ class Plugin:
         self.iface = iface
         self.actions = []
         self._main_dialog = None
+        self._provider = None
+
+    def initProcessing(self):
+        """Also called without any window by ``qgis_process``."""
+        self._provider = register()
 
     def initGui(self):
+        self.initProcessing()
         for label, slot in (
             ("Ouvrir…", self._open_main_dialog),
             ("Configurer OAuth2…", lambda: SettingsDialog(self.iface.mainWindow()).exec()),
@@ -40,6 +48,9 @@ class Plugin:
             except RuntimeError:
                 pass
         self.actions = []
+        if self._provider is not None:
+            QgsApplication.processingRegistry().removeProvider(self._provider)
+            self._provider = None
         if self._main_dialog is not None:
             self._main_dialog.close()
             self._main_dialog.deleteLater()

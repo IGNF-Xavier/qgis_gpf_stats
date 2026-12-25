@@ -1,4 +1,4 @@
-# Architecture — 7.6.0
+# Architecture — 7.7.0
 
 ## Objectif de la réécriture
 
@@ -29,9 +29,18 @@ geoplateforme_usage_stats/
 │   ├── qgis_transport.py    QgsNetworkAccessManager + gestionnaire d'authentification QGIS
 │   └── progress.py          vocabulaire d'événements de progression partagé
 │
+├── automation/      algorithmes Processing : le seul chemin vers l'API et vers les exports
+│   ├── provider.py          fournisseur « geoplateforme_stats », charge aussi models/*.model3
+│   ├── common.py            client d'API, progression, lecture/écriture des tables, run()
+│   ├── list_objects.py      « objets »
+│   ├── usage_stats.py       « statistiques »
+│   ├── datastores.py        « entrepots »
+│   └── exports.py           « exporter », « exporter_entrepots »
+│
+├── models/          rapport_des_usages.model3, construit par tools/build_model.py
+│
 ├── workers/
-│   └── tasks.py       QgsTask (CatalogLoadTask, StatsQueryTask, DatastoreListTask, DatastoreInfoTask) :
-│                       tout le réseau tourne hors thread UI
+│   └── tasks.py       QgsTask qui exécutent les algorithmes hors thread UI
 │
 ├── exporters/
 │   ├── csv_exporter.py      6 exports CSV nommés
@@ -56,16 +65,27 @@ geoplateforme_usage_stats/
 
 Depuis la 7.6.0 : `core/summary_service.py` et `core/formatting.py` (données de la synthèse), `net/summary_queries.py` (requêtes complémentaires : référence, période précédente, agrégats journaliers), `ui/summary_widget.py` et `charts/summary_charts.py` (dessin `QPainter`, sans Qt Charts). La documentation publiée est dans `site_docs/` (MkDocs, déployée sur `gh-pages`).
 
+## Un seul chemin : les algorithmes Processing
+
+Depuis la 7.7.0, la fenêtre n'appelle plus `net/` elle-même. Chaque action exécute un algorithme : ce qui est vu à l'écran, lancé depuis la boîte à outils ou enchaîné dans un modèle passe par le même code. Une correction ou un champ ajouté vaut pour les trois.
+
+- `core/tables.py` définit une seule fois les colonnes échangées et la conversion vers les objets affichés.
+- `core/automation.py` contient les périodes relatives, les niveaux, le choix des entrepôts et la série. **L'ordre des listes `PERIODS`, `LEVELS` et `GRAINS` ne doit pas changer** : les modèles enregistrés retiennent des rangs. Ajouter à la fin.
+- Les noms d'algorithmes et de paramètres sont utilisés par les modèles et les scripts des utilisateurs : ne pas les renommer.
+- `automation/common.make_client()` est l'unique point de création du client : les essais le remplacent par une plateforme simulée.
+
+Les calculs propres à l'affichage (comparaisons de la synthèse, filtres du dashboard) restent dans `core/`.
+
 ## Pourquoi cette séparation
 
 - **`core/` ne dépend jamais de Qt.** Toute règle métier (couverture, agrégation, KPI, groupes, période, cache) est donc testable avec `pytest` seul, sans QGIS installé — c'est ce qui a permis d'écrire les 92 tests unitaires du dépôt sans environnement QGIS.
 - **`net/` isole le seul point de contact avec le réseau** derrière un protocole `Transport` (une méthode `request(path, params) -> TransportResponse`). Les tests utilisent un `FakeTransport` ; l'exécution réelle utilise `QgsTransport` (QgsNetworkAccessManager + gestionnaire d'authentification QGIS, proxys et paramètres réseau QGIS respectés).
-- **`workers/` est la seule couche qui touche aux threads.** `QgsTask` exécute `core`/`net` en tâche de fond et ne communique avec l'UI que par signaux Qt (`stepProgress`, `loaded`/`failed`, `finishedWithResults`) — jamais d'appel direct à un widget depuis le thread de travail.
-- **`ui/` ne fait qu'assembler.** `main_dialog.py` ne recalcule rien lui-même : il appelle `core.group_service`, `core.export_context`, `net.catalog_service`/`stats_service` via les workers, et reflète le résultat dans les widgets.
+- **`workers/` est la seule couche qui touche aux threads.** `QgsTask` exécute les algorithmes en tâche de fond et ne communique avec l'UI que par signaux Qt (`stepProgress`, `loaded`/`failed`, `finishedWithResults`) — jamais d'appel direct à un widget depuis le thread de travail.
+- **`ui/` ne fait qu'assembler.** `main_dialog.py` ne recalcule rien lui-même : il lance les algorithmes (via les workers, et directement pour les exports) et reflète le résultat dans les widgets.
 
 ## Flux de chargement du catalogue (section 3)
 
-`MainDialog._load_from_api` → crée un `ApiClient(QgsTransport(authcfg))` → `CatalogLoadTask` → `net.catalog_service.build_catalog()` (thread de travail) → progression émise à chaque étape (connexion, permissions consommateur, par datastore : offerings, détail des offerings, endpoints, permissions producteur) → `ProgressDialog` (UI) affiche l'étape courante, le datastore, les compteurs cumulés et le temps écoulé → `Catalog` renvoyé par le signal `loaded`, mis en cache (`core.cache_service`), puis reflété dans les deux sélecteurs.
+`MainDialog._load_from_api` → `CatalogLoadTask` → algorithme `objets` → `net.catalog_service.build_catalog()` (thread de travail) → progression émise à chaque étape (connexion, permissions consommateur, par datastore : offerings, détail des offerings, endpoints, permissions producteur) → `ProgressDialog` (UI) affiche l'étape courante, le datastore, les compteurs cumulés et le temps écoulé → `Catalog` renvoyé par le signal `loaded`, mis en cache (`core.cache_service`), puis reflété dans les deux sélecteurs.
 
 Un échec sur un datastore est capturé (`DatastoreLoadError`), n'interrompt pas le chargement des autres, et alimente la feuille `Journal_erreurs` des exports.
 
@@ -73,15 +93,15 @@ Avant de lancer `CatalogLoadTask`, `_load_from_api` lance d'abord un `DatastoreL
 
 ## Onglet Datastores
 
-Indépendant du catalogue de statistiques : `DatastoreInfoTab` déclenche lui-même `DatastoreListTask` (bouton « Actualiser la liste des datastores ») puis, pour les seuls datastores cochés, `DatastoreInfoTask` → `net.datastore_info_service.fetch_many_datastore_info()` (`GET /datastores/{id}`, 10-30s par appel, erreurs isolées par datastore comme pour le catalogue). Les deux tâches partagent le même garde-fou « une seule opération réseau à la fois » que le reste de la fenêtre (`MainDialog._start_task`/`_finish_task`).
+Indépendant du catalogue de statistiques : `DatastoreInfoTab` déclenche lui-même `DatastoreListTask` (bouton « Actualiser la liste des datastores ») puis, pour les seuls datastores cochés, `DatastoreInfoTask` → algorithme `entrepots` → `net.datastore_info_service.fetch_many_datastore_info()` (`GET /datastores/{id}`, 10-30s par appel, erreurs isolées par datastore comme pour le catalogue). Les deux tâches partagent le même garde-fou « une seule opération réseau à la fois » que le reste de la fenêtre (`MainDialog._start_task`/`_finish_task`).
 
 ## Flux de requête de statistiques
 
-`MainDialog._run_query` construit la liste dédupliquée des objets sélectionnés (les groupes utilisateur sont développés en leurs offerings membres à cette étape), lance `StatsQueryTask` → `net.stats_service.fetch_many()` (une erreur par objet n'interrompt pas le lot) → les `StatsResult` bruts (avec leurs points temporels non agrégés) sont conservés tels quels dans `MainDialog.results`.
+`MainDialog._run_query` construit la liste dédupliquée des objets sélectionnés (les groupes utilisateur sont développés en leurs offerings membres à cette étape), lance `StatsQueryTask` → algorithme `statistiques` → `net.stats_service.fetch_many()` (une erreur par objet n'interrompt pas le lot) → les `StatsResult` bruts (avec leurs points temporels non agrégés) sont conservés tels quels dans `MainDialog.results`.
 
 ## Dashboard et exports : une seule source de vérité
 
-`core.export_context.build_export_context()` est appelé à la fois par les exports CSV/XLSX et (indirectement, via les mêmes fonctions `core.aggregation_service`/`core.dashboard_service`) par l'onglet Dashboard. Les deux ne peuvent donc pas diverger. La règle centrale — ne jamais mélanger deux niveaux d'analyse dans un même total — est appliquée une seule fois, dans `core.dashboard_service`, et respectée partout ailleurs.
+`core.export_context.build_export_context()` est appelé à la fois par l'algorithme `exporter` et (indirectement, via les mêmes fonctions `core.aggregation_service`/`core.dashboard_service`) par l'onglet Dashboard. Les deux ne peuvent donc pas diverger. La règle centrale — ne jamais mélanger deux niveaux d'analyse dans un même total — est appliquée une seule fois, dans `core.dashboard_service`, et respectée partout ailleurs.
 
 `core.dashboard_service.time_evolution()` réduit une série à une seule courbe agrégée (utilisé pour l'évolution des offerings, unité atomique). `grouped_time_evolution()` en est la variante multi-courbes : elle conserve une liste de valeurs par `series_key` au lieu de tout sommer, pour les évolutions « par groupe » et « par datastore » où une courbe unique reproduirait simplement le total des offerings. Le rendu correspondant, `charts.chart_widgets.make_multi_line_chart()`, suit le même repli QtChart/QPainter que les autres graphiques et affiche une légende (contrairement à `make_line_chart()`, mono-courbe, dont la légende reste cachée). Le même triplet de graphiques (offerings/groupe/datastore, hits et volume) est câblé indépendamment dans `ui.dashboard_widget` (toujours visible, quel que soit le niveau sélectionné dans les filtres) et dans `exporters.xlsx_exporter._dashboard_sheet` (tables larges - une colonne par groupe/datastore - consommées par un `LineChart` openpyxl via `titles_from_data=True`, qui prend directement les noms de colonnes comme légende).
 

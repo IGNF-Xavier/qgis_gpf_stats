@@ -59,12 +59,15 @@ def fetch_stats(
     details_requested: bool,
     is_cancelled: CancelCheck = never_cancelled,
     now: Optional[datetime] = None,
+    recompose: bool = True,
 ) -> StatsResult:
+    """``recompose=False`` leaves an old period in one query, to read the daily
+    rollups as the API serves them."""
     points: list[StatsPoint] = []
     totals: list[dict] = []
     http_status = None
     try:
-        windows = _windows(requested_start, requested_end, now)
+        windows = _windows(requested_start, requested_end, now) if recompose else [(requested_start, requested_end)]
         for index, (start, end) in enumerate(windows):
             first_point = len(points)
             for page in range(1, MAX_PAGES + 1):
@@ -122,6 +125,8 @@ def fetch_many(
     details_requested: bool,
     progress_callback: ProgressCallback = noop_progress,
     is_cancelled: CancelCheck = never_cancelled,
+    recompose: bool = True,
+    now: Optional[datetime] = None,
 ) -> list[StatsResult]:
     items = list(items)
     results = []
@@ -131,5 +136,7 @@ def fetch_many(
         progress_callback(
             ProgressEvent("stats_item", f"{index}/{len(items)} · {item.label}", current=index, total=len(items))
         )
-        results.append(fetch_stats(client, item, requested_start, requested_end, details_requested, is_cancelled))
+        results.append(fetch_stats(
+            client, item, requested_start, requested_end, details_requested, is_cancelled,
+            now=now, recompose=recompose))
     return results

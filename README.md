@@ -7,6 +7,7 @@ Extension QGIS pour consulter et analyser les **statistiques d'usage de la Géop
 ## Fonctionnalités
 
 - **Synthèse** par semaine, mois, trimestre ou année, comparée à la période précédente.
+- **Algorithmes Processing** et modèle `rapport_des_usages.model3` pour refaire un rapport sans la fenêtre, qui les utilise elle-même ([Automatiser](https://ignf-xavier.github.io/qgis_gpf_stats/automatiser/)).
 - Compatible **QGIS 3.44 et 4.4**.
 - **Votre consommation** : total du compte, par clé et par accès ; **total par communauté** côté producteur.
 - **Deux périmètres strictement séparés**
@@ -60,6 +61,8 @@ Le bouton **Glossaire / Aide…** définit offering, datastore, endpoint, permis
 geoplateforme_usage_stats/   plugin QGIS (dossier à installer)
 ├── core/        logique métier en Python pur, sans dépendance à QGIS
 ├── net/         client d'API, catalogue, statistiques, transport QGIS
+├── automation/  algorithmes Processing, par lesquels passe aussi la fenêtre
+├── models/      modèle Processing livré (.model3)
 ├── workers/     tâches de fond QgsTask
 ├── exporters/   exports CSV et XLSX
 ├── charts/      graphiques (Qt Charts ou rendu QPainter de repli)
@@ -68,7 +71,7 @@ geoplateforme_usage_stats/   plugin QGIS (dossier à installer)
 tests/           tests unitaires pytest
 docs/            documentation utilisateur, développeur, architecture, routes API
 samples/         exemple de classeur XLSX généré à partir de données synthétiques
-tools/           génération de l'exemple et empaquetage du ZIP
+tools/           génération de l'exemple et du modèle, empaquetage du ZIP
 ```
 
 ## Développement
@@ -78,6 +81,7 @@ python -m pip install pytest openpyxl
 python -m pytest              # tests de core/ et net/, sans QGIS
 python tools/package.py       # construit dist/geoplateforme_usage_stats_plugin_<version>.zip
 python tools/generate_sample.py
+python-qgis-ltr.bat tools/build_model.py   # reconstruit le modèle après un changement d'algorithme
 ```
 
 L'architecture est décrite dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), les routes appelées dans [docs/ROUTES_API.md](docs/ROUTES_API.md), les conventions de contribution dans [docs/README_developpeur.md](docs/README_developpeur.md).

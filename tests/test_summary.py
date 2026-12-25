@@ -104,7 +104,7 @@ def test_selecting_every_offering_headlines_the_community_total():
 
 def test_consumption_and_data_are_two_scopes_with_their_own_comparison(fake_transport, api_client):
     from geoplateforme_usage_stats.core.models import USER_TOTAL
-    from geoplateforme_usage_stats.net.summary_queries import fetch_context
+    from geoplateforme_usage_stats.net.summary_queries import direct_query, fetch_context
 
     offering = _result(OFFERING, "off", 10)
     total = _result(USER_TOTAL, "me", 7)
@@ -115,5 +115,5 @@ def test_consumption_and_data_are_two_scopes_with_their_own_comparison(fake_tran
     fake_transport.when("/me", lambda params: {"total": {"hits": 3}, "details": []})
     period = PeriodConfig("custom", "2026-12-14T00:00:00.000Z", "2026-12-20T23:59:59.999Z", 7, False, True, "day")
     window = (_utc(2026, 12, 7), _utc(2026, 12, 13, 23))
-    context = fetch_context(api_client, [offering, total], [], window, period, now=NOW)
+    context = fetch_context(direct_query(api_client, now=NOW), [offering, total], [], window, period, now=NOW)
     assert context.previous == {offering.item.item_id: (1, 0), total.item.item_id: (3, 0)}
