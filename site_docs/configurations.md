@@ -2,10 +2,10 @@
 
 Une **configuration** garde sous un nom les objets choisis, la période, le détail temporel et les options. Vous la réglez une fois, puis vous la relancez depuis l'onglet **Mes configurations**.
 
-<video controls preload="metadata" poster="images/configurations.png" style="width: 100%; height: auto;">
-  <source src="videos/configurations.mp4" type="video/mp4">
-  <track src="videos/configurations.vtt" kind="subtitles" srclang="fr" label="Français" default>
-  Votre navigateur ne lit pas la vidéo : <a href="videos/configurations.mp4">téléchargez-la</a>.
+<video controls preload="metadata" poster="../images/configurations.png" style="width: 100%; height: auto;">
+  <source src="../videos/configurations.mp4" type="video/mp4">
+  <track src="../videos/configurations.vtt" kind="subtitles" srclang="fr" label="Français" default>
+  Votre navigateur ne lit pas la vidéo : <a href="../videos/configurations.mp4">téléchargez-la</a>.
 </video>
 
 La vidéo est sans son, avec des sous-titres en français. Elle montre des données fictives.
