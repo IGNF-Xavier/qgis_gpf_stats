@@ -1,4 +1,4 @@
-# Guide développeur — 7.7.0
+# Guide développeur — 7.8.0
 
 ## Arborescence des sources
 
@@ -26,6 +26,14 @@ Une colonne échangée se déclare dans `core/tables.py`, avec sa conversion dan
 ```bash
 python-qgis-ltr.bat tools/build_model.py site_docs/images/modele.png
 ```
+
+## Vidéos et captures de la documentation
+
+```bash
+python-qgis-ltr.bat tools/demo_video.py
+```
+
+Le script joue les scénarios sur des données fictives et écrit les vidéos, leurs sous-titres et les captures dans `site_docs/`.
 
 ## Ajouter un champ à un export
 

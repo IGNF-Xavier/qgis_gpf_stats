@@ -1,4 +1,4 @@
-# Architecture — 7.7.0
+# Architecture — 7.8.0
 
 ## Objectif de la réécriture
 
@@ -76,12 +76,21 @@ Depuis la 7.7.0, la fenêtre n'appelle plus `net/` elle-même. Chaque action ex�
 
 Les calculs propres à l'affichage (comparaisons de la synthèse, filtres du dashboard) restent dans `core/`.
 
+## Configurations enregistrées (7.8.0)
+
+- `core/saved_config.py` : ce qu'est une configuration, son stockage (`QgsSettings`, derrière un magasin injecté), ce que la liste en affiche, le format du fichier partagé (sans clés ni accès) et la traduction en réglages de modèle.
+- `automation/run_config.py` (« configuration ») ne fait qu'enchaîner « objets », « statistiques » et « exporter ».
+- `automation/model_builder.py` construit le modèle livré et les modèles exportés d'une configuration.
+- `ui/config_tab.py` : la liste des cartes et la barre « configuration chargée ».
+- `core/help_texts.py` et `ui/help_panel.py` : l'aide par onglet. Chaque libellé en gras de l'aide doit exister à l'écran (`tests/test_help_texts.py`).
+- Les exports passent par `ExportTask`, en tâche de fond.
+
 ## Pourquoi cette séparation
 
 - **`core/` ne dépend jamais de Qt.** Toute règle métier (couverture, agrégation, KPI, groupes, période, cache) est donc testable avec `pytest` seul, sans QGIS installé — c'est ce qui a permis d'écrire les 92 tests unitaires du dépôt sans environnement QGIS.
 - **`net/` isole le seul point de contact avec le réseau** derrière un protocole `Transport` (une méthode `request(path, params) -> TransportResponse`). Les tests utilisent un `FakeTransport` ; l'exécution réelle utilise `QgsTransport` (QgsNetworkAccessManager + gestionnaire d'authentification QGIS, proxys et paramètres réseau QGIS respectés).
 - **`workers/` est la seule couche qui touche aux threads.** `QgsTask` exécute les algorithmes en tâche de fond et ne communique avec l'UI que par signaux Qt (`stepProgress`, `loaded`/`failed`, `finishedWithResults`) — jamais d'appel direct à un widget depuis le thread de travail.
-- **`ui/` ne fait qu'assembler.** `main_dialog.py` ne recalcule rien lui-même : il lance les algorithmes (via les workers, et directement pour les exports) et reflète le résultat dans les widgets.
+- **`ui/` ne fait qu'assembler.** `main_dialog.py` ne recalcule rien lui-même : il lance les algorithmes (via les workers, et par une tâche pour les exports) et reflète le résultat dans les widgets.
 
 ## Flux de chargement du catalogue (section 3)
 

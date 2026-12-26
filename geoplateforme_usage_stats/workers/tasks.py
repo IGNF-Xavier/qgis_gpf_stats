@@ -77,11 +77,17 @@ class CatalogLoadTask(_AlgorithmTask):
                  datastore_filter: "set[str] | None" = None) -> None:
         super().__init__(description)
         self._datastore_filter = datastore_filter
+        # An empty choice means « no datastore »: the producer levels, which
+        # would then read every datastore, are not asked for.
+        self._levels = [
+            rank for rank, (kind, _) in enumerate(automation.LEVELS)
+            if datastore_filter is None or datastore_filter or kind not in automation.PRODUCER_LEVELS
+        ]
 
     def _work(self) -> None:
         rows = self._algorithm("objets", {
             "ENTREPOTS": ",".join(sorted(self._datastore_filter or ())),
-            "NIVEAUX": list(range(len(automation.LEVELS))),
+            "NIVEAUX": self._levels,
         }, ("OBJETS", "ERREURS"))
         self._catalog = Catalog(
             items=[tables.item_from_row(row) for row in rows["OBJETS"]],
@@ -136,6 +142,26 @@ class StatsQueryTask(_AlgorithmTask):
 
     def _deliver(self) -> None:
         self.finishedWithResults.emit(self._results)
+
+
+class ExportTask(_AlgorithmTask):
+    """Writing a workbook or many CSV files takes a while: not on the UI thread."""
+
+    written = pyqtSignal(list)  # files
+    cancelled_message = "Export annulé par l'utilisateur."
+
+    def __init__(self, algorithm_id: str, parameters: dict, description: str = "Export des statistiques") -> None:
+        super().__init__(description)
+        self._algorithm_id = algorithm_id
+        self._parameters = parameters
+        self._files: list = []
+
+    def _work(self) -> None:
+        outputs = common.run(self._algorithm_id, self._parameters, (), self._feedback)[0]
+        self._files = outputs["FICHIERS"].splitlines()
+
+    def _deliver(self) -> None:
+        self.written.emit(self._files)
 
 
 class DatastoreListTask(_AlgorithmTask):

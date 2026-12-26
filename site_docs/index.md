@@ -2,7 +2,7 @@
 
 Ce plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS : ce que vous consommez, et ce que consomment vos données.
 
-## La démonstration en deux minutes
+## La démonstration
 
 <style>
   /* subtitles stay small enough to fit the band under the plugin window */
@@ -18,7 +18,9 @@ Ce plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS : ce q
 
 La vidéo est sans son, avec des sous-titres en français.
 
-*La vidéo et toutes les captures de ce site montrent des données fictives.*
+Une seconde vidéo montre comment [enregistrer, relancer et partager un réglage](configurations.md).
+
+*Les vidéos et les captures de ce site montrent des données fictives.*
 
 ## Ce que vous pouvez faire
 
@@ -27,6 +29,7 @@ La vidéo est sans son, avec des sous-titres en français.
 | Utilisateur de services | combien vous consommez, par clé et par accès | [Suivre ma consommation](tutoriel-consommation.md) |
 | Producteur de données | si vos données sont utilisées, et par quels services | [Un rapport mensuel](tutoriel-rapport.md) |
 | Chargé de produit | comparer des périodes et regrouper des offres | [Regrouper des offres](tutoriel-groupes.md) |
+| Tout profil | retrouver un réglage et le relancer en un clic | [Mes configurations](configurations.md) |
 | Tout profil | refaire le même rapport sans repasser par la fenêtre | [Automatiser](automatiser.md) |
 
 ## Compatibilité

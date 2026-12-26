@@ -1,12 +1,13 @@
-"""Films the demonstration video of the documentation, off screen, with entirely
-fictitious data: real plugin widgets, fake API.
+"""Films the videos of the documentation and takes its screenshots, in one pass, off
+screen, with entirely fictitious data: real plugin widgets, fake API.
 
 Run it with QGIS's Python (PyAV and Qt come with it)::
 
     python-qgis-ltr.bat tools/demo_video.py [--subtitles-in-picture]
 
-Writes ``site_docs/videos/demo.mp4`` and ``demo.vtt``. With the option, writes
-``dist/demo_apercu.mp4`` with the subtitles drawn in the picture, for review.
+Writes ``site_docs/videos/*.mp4`` and their ``.vtt``, and ``site_docs/images/*.png``.
+With the option, writes ``dist/*_apercu.mp4`` with the subtitles drawn in the
+picture, for review, and leaves the documentation alone.
 """
 import math
 import os
@@ -30,7 +31,9 @@ import av  # noqa: E402
 from qgis.core import QgsApplication  # noqa: E402
 from qgis.PyQt.QtCore import QLibraryInfo, QPoint, QPointF, QRectF, Qt, QTranslator  # noqa: E402
 from qgis.PyQt.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF  # noqa: E402
-from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox, QMainWindow, QMessageBox, QPushButton  # noqa: E402
+from qgis.PyQt.QtWidgets import (  # noqa: E402
+    QDialog, QDialogButtonBox, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPushButton,
+)
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 
 app = QgsApplication([], True)
@@ -98,7 +101,7 @@ transport.when("/users/me/stats", stats(640))
 client = ApiClient(transport)
 
 # -- camera -----------------------------------------------------------------
-FPS, WIDTH, BAR, BODY, BAND = 15, 1280, 36, 940, 84
+FPS, WIDTH, BAR, BODY, BAND = 15, 1360, 36, 940, 84  # wide enough for the side help
 HEIGHT = BAR + BODY + BAND
 READING_SPEED = 16  # characters per second
 
@@ -110,7 +113,8 @@ class Camera:
         self.stream.width, self.stream.height, self.stream.pix_fmt = WIDTH, HEIGHT, "yuv420p"
         self.stream.options = {"crf": "27", "preset": "slow", "tune": "stillimage"}
         self.frames = 0
-        self.cursor = QPointF(640, 520)
+        self.cursor = QPointF(WIDTH / 2, 520)
+        self.menu = None  # (menu, x, y)
         self.cues = []  # (first frame, text)
         self.windows = []  # extra windows drawn over the main one
         self.main = None
@@ -151,6 +155,10 @@ class Camera:
             for widget in self.windows:
                 painter.fillRect(0, BAR, WIDTH, BODY, QColor(0, 0, 0, 60))
                 self._window(painter, widget, *self.origin(widget))
+            if self.menu:
+                menu, x, y = self.menu
+                painter.fillRect(x - 1, y - 1, menu.width() + 2, menu.height() + 2, QColor("#8a8a8a"))
+                painter.drawPixmap(x, y, menu.grab())
         painter.end()
         return image
 
@@ -201,7 +209,9 @@ class Camera:
         window = window or self.main
         local = widget.mapTo(window, position if position is not None else widget.rect().center())
         x, y = self.origin(window)
-        target = QPointF(x + local.x(), y + BAR + local.y())
+        self.move(QPointF(x + local.x(), y + BAR + local.y()), seconds)
+
+    def move(self, target: QPointF, seconds=0.8):
         start, scene = QPointF(self.cursor), self.scene()
         steps = max(1, round(seconds * FPS))
         for i in range(1, steps + 1):
@@ -222,6 +232,27 @@ class Camera:
         app.processEvents()
         self.hold(after)
 
+    def choose(self, button, key, actions, after=0.6):
+        """Opens the « ⋯ » menu of a card and clicks one of its entries."""
+        self.click(button, action=lambda: None, after=0.0)
+        menu, action = button.menu(), actions[key]
+        menu.popup(button.mapToGlobal(QPoint(0, button.height())))
+        app.processEvents()
+        corner = button.mapTo(self.main, QPoint(button.width(), button.height()))
+        x, y = corner.x() - menu.width(), corner.y() + BAR
+        self.menu = (menu, x, y)
+        self.hold(1.2)
+        spot = menu.actionGeometry(action).center()
+        self.move(QPointF(x + spot.x(), y + spot.y()))
+        menu.setActiveAction(action)
+        self.hold(0.6)
+        self.ripple()
+        self.menu = None
+        menu.hide()
+        action.trigger()
+        app.processEvents()
+        self.hold(after)
+
     def close(self):
         for packet in self.stream.encode():
             self.container.mux(packet)
@@ -238,12 +269,13 @@ class Camera:
         path.write_text("WEBVTT\n\n" + "\n\n".join(blocks) + "\n", encoding="utf-8")
 
 
-# -- the film ---------------------------------------------------------------
-videos = ROOT / "site_docs" / "videos"
+# -- the films ---------------------------------------------------------------
+videos, images = ROOT / "site_docs" / "videos", ROOT / "site_docs" / "images"
 videos.mkdir(parents=True, exist_ok=True)
 (ROOT / "dist").mkdir(exist_ok=True)
-target = ROOT / "dist" / "demo_apercu.mp4" if BURN else videos / "demo.mp4"
-camera = Camera(target)
+SITE = "ignf-xavier.github.io/qgis_gpf_stats"
+camera = None  # the one filming
+pending = []  # messages shown by the plugin, filmed once it is idle again
 
 
 class Iface:
@@ -255,15 +287,27 @@ class Iface:
 
 
 iface = Iface()
-os.chdir(WORK)  # the exported workbook lands here, and only its name is shown
+os.chdir(WORK)  # exported files land here, and only their names are shown
 register()
 common.make_client = lambda: client
 md.MainDialog._connected = lambda self: True
-md.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: ("stats_demo.xlsx", ""))
+
+
+def save_name(parent, caption, *args, **kwargs):
+    if "modèle" in caption:
+        return "Rapport mensuel adresses.model3", ""
+    if "configuration" in caption:
+        return "Rapport mensuel adresses.json", ""
+    return "stats_demo.xlsx", ""
+
+
+md.QFileDialog.getSaveFileName = staticmethod(save_name)
+md.QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: ("Rapport mensuel adresses.json", ""))
+md.QMessageBox.information = staticmethod(lambda parent, title, text, *a, **k: pending.append((title, text)))
 
 
 def pump(dialog):
-    deadline = time.time() + 60
+    deadline = time.time() + 120
     app.processEvents()
     while dialog._active_task is not None:
         app.processEvents()
@@ -272,13 +316,63 @@ def pump(dialog):
     app.processEvents()
 
 
+def overlay(widget, text, seconds):
+    widget.show()
+    app.processEvents()
+    camera.windows = [widget]
+    camera.say(text)
+    camera.hold(seconds)
+
+
+def message(text, seconds=3.0):
+    """Plays the message the plugin has just shown, under the subtitle ``text``."""
+    title, content = pending.pop(0)
+    box = QMessageBox(QMessageBox.Icon.Information, title, content, QMessageBox.StandardButton.Ok)
+    overlay(box, text, seconds)
+    camera.click(box.button(QMessageBox.StandardButton.Ok), window=box, action=lambda: None, after=0.2)
+    camera.windows = []
+    box.hide()
+
+
+def ask(parent, title, text, *args, **kwargs):
+    box = QMessageBox(QMessageBox.Icon.Question, title, text,
+                      QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+    overlay(box, "Une confirmation évite d'écraser un réglage par mégarde.", 2.0)
+    camera.click(box.button(QMessageBox.StandardButton.Yes), window=box, action=lambda: None, after=0.2)
+    camera.windows = []
+    box.hide()
+    return QMessageBox.StandardButton.Yes
+
+
+md.QMessageBox.question = staticmethod(ask)
+
+
+def type_name(parent, title, label, *args, **kwargs):
+    box = QInputDialog(parent)
+    box.setWindowTitle(title)
+    box.setLabelText(label)
+    box.resize(520, box.sizeHint().height())
+    overlay(box, "Donnez-lui un nom. La période « Dernier mois complet » sera recalculée à chaque lancement.", 1.5)
+    field = box.findChild(QLineEdit)
+    camera.point(field, window=box)
+    name = "Rapport mensuel adresses"
+    for count in range(1, len(name) + 1):
+        box.setTextValue(name[:count])
+        camera.hold(1 / FPS)
+    camera.hold(0.8)
+    buttons = box.findChild(QDialogButtonBox)
+    camera.click(buttons.button(QDialogButtonBox.StandardButton.Ok), window=box, action=lambda: None, after=0.2)
+    camera.windows = []
+    box.hide()
+    return name, True
+
+
+md.QInputDialog.getText = staticmethod(type_name)
+
+
 def pick_datastores(self):
     """Stands for the modal exec() of the datastore picker: the film plays inside it."""
-    self.show()
-    app.processEvents()
-    camera.windows = [self]
-    camera.say("Choisissez les entrepôts à charger : moins il y en a, plus c'est rapide.")
-    camera.hold(3.0)
+    overlay(self, "Choisissez les entrepôts à charger : moins il y en a, plus c'est rapide.", 3.0)
     uncheck = next(b for b in self.findChildren(QPushButton) if b.text() == "Tout décocher")
     camera.click(uncheck, window=self)
     item = next(self.list.item(i) for i in range(self.list.count()) if self.list.item(i).text().startswith(NAME))
@@ -291,126 +385,274 @@ def pick_datastores(self):
     return QDialog.DialogCode.Accepted
 
 
-def show_message(parent, title, text, *args, **kwargs):
-    box = QMessageBox(QMessageBox.Icon.Information, title, text, QMessageBox.StandardButton.Ok)
-    box.show()
-    app.processEvents()
-    camera.windows = [box]
-    camera.say("Le classeur Excel reprend les données de la période, avec ses graphiques.")
-    camera.hold(3.5)
-    camera.click(box.button(QMessageBox.StandardButton.Ok), window=box, action=lambda: None, after=0.2)
-    camera.windows = []
-    box.hide()
-
-
 DatastoreSelectionDialog.exec = pick_datastores
-md.QMessageBox.information = staticmethod(show_message)
-
-dlg = md.MainDialog(iface, iface.window)
-dlg.resize(WIDTH, BODY)
-dlg.show()
-app.processEvents()
-camera.main = dlg
 
 
-def tab(index, text=None, seconds=0.6):
-    bar = dlg.tabs.tabBar()
+def open_window():
+    dialog = md.MainDialog(iface, iface.window)
+    dialog.resize(WIDTH, BODY)
+    dialog.show()
+    for _ in range(5):
+        app.processEvents()
+    assert dialog.width() == WIDTH, f"la fenêtre déborde de l'image : {dialog.width()}"
+    camera.main = dialog
+    return dialog
+
+
+def shot(name):
+    """A screenshot of the documentation, taken on the way."""
+    if not BURN:
+        app.processEvents()
+        assert camera.main.grab().save(str(images / f"{name}.png")), name
+
+
+def tab(widget, text=None, seconds=0.6):
+    tabs = camera.main.tabs
+    index, bar = tabs.indexOf(widget), tabs.tabBar()
     if text:
         camera.say(text)
-    camera.click(bar, bar.tabRect(index).center(), action=lambda: dlg.tabs.setCurrentIndex(index), after=seconds)
+    camera.click(bar, bar.tabRect(index).center(), action=lambda: tabs.setCurrentIndex(index), after=seconds)
 
 
-def view(key, seconds=0.4):
-    button = dlg.summary.view_buttons[key]
-    camera.click(button, action=button.click, after=0.1)
-    pump(dlg)
+def press(button, after=0.6):
+    camera.click(button, action=button.click, after=0.0)
+    pump(camera.main)
+    camera.hold(after)
+
+
+def title_card(title, lines, seconds=3.5):
+    camera.card = (title, lines)
+    camera.say("")
     camera.hold(seconds)
+    camera.card = None
 
 
-camera.card = ("Statistiques Géoplateforme pour QGIS", ["Ce que vous consommez, et ce que consomment vos données",
-                                                     "Démonstration avec des données fictives"])
-camera.say("")
-camera.hold(3.5)
-camera.card = None
+def film(name, scenario):
+    global camera
+    target = ROOT / "dist" / f"{name}_apercu.mp4" if BURN else videos / f"{name}.mp4"
+    camera = Camera(target)
+    scenario()
+    camera.say("")
+    camera.card = ("Documentation et tutoriels", [SITE])
+    camera.hold(3.0)
+    camera.close()
+    if not BURN:
+        camera.vtt(videos / f"{name}.vtt")
+    assert not pending, f"message non filmé : {pending}"
+    print(f"{target.name} : {camera.frames / FPS:.0f} s, {target.stat().st_size / 1e6:.1f} Mo, "
+          f"{len([c for c in camera.cues if c[1]])} sous-titres")
 
-camera.say("Le plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS.")
-camera.hold(3.5)
-camera.say("Commencez par charger le catalogue depuis la plateforme.")
-camera.point(dlg.btn_refresh)
-camera.hold(2.2)
-camera.click(dlg.btn_refresh, action=dlg.btn_refresh.click, after=0.1)
-camera.hold(0.6)
-pump(dlg)
-camera.say("Vos objets sont chargés : entrepôts, offres, clés et permissions.")
-camera.hold(3.5)
 
-tab(1, "Côté producteur, les objets sont rangés par type puis par entrepôt.", 2.5)
-tree = dlg.producer_selector.tree
-category = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount()) if "Offerings" in tree.topLevelItem(i).text(0))
-node = category.child(0)
-camera.say("Sélectionnez l'entrepôt sous « Offerings » pour prendre toutes ses offres d'un coup.")
-camera.click(tree.viewport(), tree.visualItemRect(node).center(),
-             action=lambda: QTest.mouseClick(tree.viewport(), Qt.MouseButton.LeftButton, pos=tree.visualItemRect(node).center()), after=1.0)
-add = next(b for b in dlg.producer_selector.findChildren(QPushButton) if b.text() == ">>>")
-camera.click(add, after=2.5)
+# -- 1. the tour of the plugin -----------------------------------------------
+def tour():
+    title_card("Statistiques Géoplateforme pour QGIS",
+               ["Ce que vous consommez, et ce que consomment vos données", "Démonstration avec des données fictives"])
+    dlg = open_window()
+    camera.say("Le plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS.")
+    camera.hold(3.5)
+    camera.say("À droite, une aide suit l'onglet que vous consultez.")
+    camera.point(dlg.help_panel.title)
+    camera.hold(2.5)
+    camera.say("Commencez par charger le catalogue depuis la plateforme.")
+    camera.point(dlg.btn_refresh)
+    camera.hold(1.5)
+    camera.click(dlg.btn_refresh, action=dlg.btn_refresh.click, after=0.1)
+    camera.hold(0.6)
+    pump(dlg)
+    camera.say("Les appels se font en arrière-plan : QGIS reste utilisable pendant le chargement.")
+    camera.hold(3.5)
 
-tab(2, "Ouvrez le Dashboard.", 1.5)
-camera.say("Un clic sur « Mois » interroge la plateforme pour le dernier mois complet.")
-camera.point(dlg.summary.view_buttons["month"])
-camera.hold(2.2)
-view("month", 1.0)
-camera.say("La synthèse compare la période à la précédente : requêtes, volume, moyenne par jour.")
-for tile in (dlg.summary.kpi_hits, dlg.summary.kpi_volume, dlg.summary.kpi_average):
-    camera.point(tile.value)
+    producer = dlg.producer_selector
+    tab(producer, "Côté producteur, les objets sont rangés par type puis par entrepôt.", 2.5)
+    shot("aide")
+    camera.say("L'aide se replie d'un clic. Le bouton « Aide » la fait revenir.")
+    camera.click(dlg.help_panel.btn_close, after=2.5)
+    tree = producer.tree
+    category = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                    if "Offerings" in tree.topLevelItem(i).text(0))
+    node = category.child(0)
+    camera.say("Sélectionnez l'entrepôt sous « Offerings » pour prendre toutes ses offres d'un coup.")
+    camera.click(tree.viewport(), tree.visualItemRect(node).center(), action=lambda: QTest.mouseClick(
+        tree.viewport(), Qt.MouseButton.LeftButton, pos=tree.visualItemRect(node).center()), after=1.0)
+    add = next(b for b in producer.findChildren(QPushButton) if b.text() == ">>>")
+    camera.click(add, after=2.5)
+    tree.expandToDepth(1)
+    shot("producteur")
+
+    summary = dlg.summary
+    tab(dlg.dashboard_tabs, "Ouvrez le Dashboard.", 1.5)
+    camera.say("Un clic sur « Mois » interroge la plateforme pour le dernier mois complet.")
+    camera.point(summary.view_buttons["month"])
+    camera.hold(1.8)
+    press(summary.view_buttons["month"], 1.0)
+    camera.say("La synthèse compare la période à la précédente : requêtes, volume, moyenne par jour.")
+    for tile in (summary.kpi_hits, summary.kpi_volume, summary.kpi_average):
+        camera.point(tile.value)
+        camera.hold(1.0)
+    shot("synthese")
+    camera.say("Le graphique répartit les requêtes par jour et par service…")
+    camera.point(summary.chart)
+    camera.hold(3.0)
+    camera.say("… et à droite figure le classement des produits.")
+    camera.point(summary.products)
+    camera.hold(3.0)
+    if summary.banner.isVisible():
+        camera.say("Au-delà de 30 jours, un bandeau précise d'où vient le détail par produit.")
+        camera.point(summary.banner)
+        camera.hold(3.5)
+    camera.say("Semaine, trimestre et année fonctionnent de la même façon.")
+    press(summary.view_buttons["week"], 2.0)
+    camera.say("Le contrôle de fiabilité vérifie les journées récentes, une par une.")
+    camera.point(summary.strip)
+    camera.hold(3.5)
+    camera.say("Basculez le graphique en volume transféré…")
+    camera.click(summary.metric_button, after=2.5)
+    camera.click(summary.metric_button, after=0.5)
+    camera.say("… ou affichez les valeurs dans un tableau.")
+    camera.click(summary.table_button, after=3.0)
+    shot("synthese-tableau")
+    camera.click(summary.table_button, after=0.5)
+
+    camera.say("L'onglet « Détails » reprend les résultats niveau par niveau.")
+    bar = dlg.dashboard_tabs.tabBar()
+    camera.click(bar, bar.tabRect(1).center(), action=lambda: dlg.dashboard_tabs.setCurrentIndex(1), after=3.5)
+    shot("details")
+    camera.click(bar, bar.tabRect(0).center(), action=lambda: dlg.dashboard_tabs.setCurrentIndex(0), after=0.3)
+
+    consumer = dlg.consumer_selector
+    tab(consumer, "Pour suivre votre propre consommation, allez dans « Consommateur ».", 2.0)
+    shot("consommation")
+    available = consumer.available.list
+    total = available.item(0)
+    camera.say("« Ma consommation » est en tête de liste, suivie de vos clés et de leurs accès.")
+    camera.point(available.viewport(), available.visualItemRect(total).center())
+    camera.hold(3.0)
+    camera.say("Ajoutez-la à la sélection.")
+    camera.click(available.viewport(), available.visualItemRect(total).center(),
+                 action=lambda: consumer._move(available, consumer.selected.list, [total]), after=2.0)
+    tab(dlg.dashboard_tabs, "De retour au Dashboard, demandez la semaine.", 1.0)
+    press(summary.view_buttons["week"], 1.0)
+    camera.say("La synthèse montre maintenant votre consommation.")
+    camera.hold(3.5)
+    shot("synthese-consommation")
+    camera.say("Le choix en haut revient à vos données sans réinterroger la plateforme.")
+    camera.click(summary.scope_buttons["producer"], after=3.0)
+
+    camera.say("Exportez les résultats dans un classeur Excel.")
+    camera.point(summary.export_button)
+    camera.hold(1.2)
+    press(summary.export_button, 0.2)
+    message("Le classeur reprend les données de la période, avec ses graphiques.", 3.5)
+
+    stores = dlg.datastore_info_tab
+    tab(stores, "L'onglet « Datastores » montre le stockage et les quotas de vos entrepôts.", 2.0)
+    press(stores.btn_refresh_list, 0.8)
+    row = next(r for r in range(stores.table.rowCount()) if stores.table.item(r, 1).text() == NAME)
+    box = stores.table.item(row, 0)
+    spot = stores.table.visualItemRect(box).center()
+    camera.say("Cochez un entrepôt, puis chargez son détail.")
+    camera.click(stores.table.viewport(), spot, action=lambda: box.setCheckState(Qt.CheckState.Checked), after=0.6)
+    press(stores.btn_load_detail, 0.6)
+    name = stores.table.item(row, 1)
+    camera.click(stores.table.viewport(), stores.table.visualItemRect(name).center(),
+                 action=lambda: stores.table.selectRow(row), after=0.6)
+    camera.say("Une ligne en couleur signale un quota bientôt atteint.")
+    camera.point(stores.detail_tree)
+    camera.hold(3.5)
+    shot("entrepots")
+    camera.say("Pour retrouver un réglage d'un clic, voyez la vidéo sur les configurations.")
+    camera.hold(3.5)
+    dlg.close()
+
+
+# -- 2. saved configurations -------------------------------------------------
+def configurations():
+    title_card("Enregistrer, relancer, partager",
+               ["Vos réglages gardés sous un nom", "Démonstration avec des données fictives"])
+    dlg = open_window()
+    dlg._start_catalog_load({DS})
+    pump(dlg)
+    catalog = dlg.catalog
+    by_kind = lambda kind: [i for i in catalog.items if i.kind == kind]
+    now = datetime.now(timezone.utc)
+    for name, entries, period in (
+        ("Suivi hebdomadaire", by_kind(md.ENDPOINT)[:2], "last_week"),
+        ("Ma consommation", by_kind("user_total"), "last7"),
+    ):
+        first, last = md.automation.period_range(period, now)
+        dlg.configs.save(md.saved_config.capture(
+            name, entries, dlg.groups, catalog.offerings(), period=period, start=first, end=last,
+            details=True, grain="day", saved_at=now.isoformat(timespec="seconds")))
+    dlg._refresh_configs()
+
+    producer = dlg.producer_selector
+    tab(producer, "Choisissez les objets à suivre.", 0.8)
+    wanted = {i.item_id for i in by_kind(md.ENDPOINT) + by_kind(md.COMMUNITY)}
+    add = next(b for b in producer.findChildren(QPushButton) if b.text() == ">>>")
+    camera.click(add, action=lambda: producer.select(wanted), after=1.5)
+    panel = dlg.period_panel
+    camera.say("Réglez la période et le regroupement.")
+    camera.click(panel.preset, action=lambda: panel.set_preset("last_month"), after=1.0)
+    camera.click(panel.grain, action=lambda: panel.grain.setCurrentIndex(panel.grain.findData("week")), after=1.0)
+    camera.say("Puis enregistrez la configuration.")
+    camera.point(dlg.config_bar.btn_save)
     camera.hold(1.0)
-camera.say("Le graphique répartit les requêtes par jour et par service…")
-camera.point(dlg.summary.chart)
-camera.hold(3.0)
-camera.say("… et à droite figure le classement des produits.")
-camera.point(dlg.summary.products)
-camera.hold(3.0)
-camera.say("Au-delà de 30 jours, un bandeau précise d'où vient le détail par produit.")
-camera.point(dlg.summary.banner)
-camera.hold(3.5)
-camera.say("Semaine, trimestre et année fonctionnent de la même façon.")
-view("week", 2.0)
-camera.say("Le contrôle de fiabilité vérifie les journées récentes, une par une.")
-camera.point(dlg.summary.strip)
-camera.hold(4.0)
-camera.say("Basculez le graphique en volume transféré…")
-camera.click(dlg.summary.metric_button, after=2.8)
-camera.say("… ou affichez les valeurs dans un tableau.")
-camera.click(dlg.summary.table_button, after=3.2)
-camera.click(dlg.summary.table_button, after=0.5)
-camera.click(dlg.summary.metric_button, after=0.8)
+    camera.click(dlg.config_bar.btn_save, action=dlg.config_bar.btn_save.click, after=1.5)
 
-tab(0, "Pour suivre votre propre consommation, allez dans « Consommateur ».", 2.0)
-available = dlg.consumer_selector.available.list
-total = available.item(0)
-camera.say("« Ma consommation » est en tête de liste, suivie de vos clés et de leurs accès.")
-camera.point(available.viewport(), available.visualItemRect(total).center())
-camera.hold(3.0)
-camera.say("Ajoutez-la à la sélection.")
-camera.click(available.viewport(), available.visualItemRect(total).center(),
-             action=lambda: dlg.consumer_selector._move(available, dlg.consumer_selector.selected.list, [total]), after=3.0)
-tab(2, "De retour au Dashboard, demandez la semaine.", 1.0)
-view("week", 1.0)
-camera.say("La synthèse montre maintenant votre consommation.")
-camera.hold(4.0)
-camera.say("Le choix en haut permet de revenir à vos données sans réinterroger la plateforme.")
-camera.click(dlg.summary.scope_buttons["producer"], after=3.5)
+    saved = "Rapport mensuel adresses"
+    tab(dlg.config_tab, "Elle rejoint la liste « Mes configurations ».", 2.5)
+    row = dlg.config_tab.rows[saved]
+    camera.say("Dépliez une carte pour voir la période, les services et les données concernées.")
+    camera.click(row.btn_unfold, after=4.0)
+    shot("configurations")
+    camera.say("« Lancer » recharge tous les paramètres et interroge la plateforme.")
+    camera.point(row.btn_run)
+    camera.hold(1.5)
+    press(row.btn_run, 1.0)
+    tab(dlg.dashboard_tabs, "Les résultats sont dans le Dashboard.", 3.0)
 
-camera.say("Enfin, exportez les résultats.")
-camera.point(dlg.summary.export_button)
-camera.hold(1.4)
-camera.click(dlg.summary.export_button, action=dlg.summary.export_button.click, after=0.8)
+    tab(dlg.config_tab, "« Modifier » recharge tout sans interroger.", 1.0)
+    row = dlg.config_tab.rows[saved]
+    press(row.btn_edit, 1.5)
+    camera.say("Changez ce que vous voulez : la configuration est signalée « modifiée ».")
+    camera.click(panel.preset, action=lambda: panel.set_preset("last_quarter"), after=2.5)
+    shot("configuration-modifiee")
+    camera.say("Mettez-la à jour, ou enregistrez-en une autre à côté.")
+    camera.click(dlg.config_bar.btn_update, action=dlg.config_bar.btn_update.click, after=2.0)
 
-camera.say("")
-camera.card = ("Documentation et tutoriels", ["ignf-xavier.github.io/qgis_gpf_stats"])
-camera.hold(3.5)
-camera.close()
+    tab(dlg.config_tab, "Pour la partager, exportez-la dans un fichier.", 1.0)
+    row = dlg.config_tab.rows[saved]
+    camera.choose(row.btn_more, "export", row.actions_by_key, after=0.2)
+    message("Le fichier ne contient ni identifiant de connexion, ni clé.", 4.0)
+    dlg.configs.delete(saved)  # as on the colleague's computer
+    dlg._refresh_configs()
+    camera.say("Chez la personne qui le reçoit : « Importer un fichier… ».")
+    camera.hold(2.0)
+    camera.click(dlg.config_tab.btn_import, action=dlg.config_tab.btn_import.click, after=0.2)
+    message("La configuration est ajoutée à sa liste, prête à être lancée.", 3.0)
+    camera.hold(1.5)
 
-if not BURN:
-    camera.vtt(videos / "demo.vtt")
+    row = dlg.config_tab.rows[saved]
+    camera.say("Elle s'exporte aussi en modèle Processing (.model3), aux dates modifiables.")
+    camera.hold(1.5)
+    camera.choose(row.btn_more, "model", row.actions_by_key, after=0.2)
+    message("Rangé dans le dossier des modèles, proposé par défaut, il apparaît dans la boîte à outils.", 4.0)
+    dlg.close()
+
+
+DETAIL = {
+    "name": NAME, "technical_name": "demo", "active": True,
+    "storages": {
+        "data": [{"use": 4_200_000_000, "quota": 10_000_000_000, "storage": {"name": "Base PostgreSQL", "type": "POSTGRESQL"}},
+                 {"use": 9_400_000_000, "quota": 10_000_000_000, "storage": {"name": "Objets", "type": "S3"}}],
+        "uploads": {"use": 600_000_000, "quota": 10_000_000_000, "storage": {"name": "Dépôts", "type": "FILESYSTEM"}},
+    },
+    "endpoints": [{"use": use, "quota": 10, "endpoint": {"name": label, "technical_name": key, "type": kind, "open": True}}
+                  for (key, label, kind, _), use in zip(ENDPOINTS, (1, 3, 2))],
+}
+transport.when(f"/datastores/{DS}", lambda p: DETAIL)
+
+film("demo", tour)
+film("configurations", configurations)
 assert (WORK / "stats_demo.xlsx").exists(), "export absent"
-print(f"{target} : {camera.frames / FPS:.0f} s, {target.stat().st_size / 1e6:.1f} Mo, {len([c for c in camera.cues if c[1]])} sous-titres")
+assert (WORK / "Rapport mensuel adresses.model3").exists(), "modèle absent"

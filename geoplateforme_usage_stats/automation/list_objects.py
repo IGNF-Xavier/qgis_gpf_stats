@@ -17,6 +17,7 @@ from . import common
 class ListObjects(common.Algorithm):
     DATASTORES = "ENTREPOTS"
     LEVELS = "NIVEAUX"
+    SELECTION = "SELECTION"
     OUTPUT = "OBJETS"
     ERRORS = "ERREURS"
 
@@ -43,6 +44,8 @@ class ListObjects(common.Algorithm):
         self.addParameter(QgsProcessingParameterEnum(
             self.LEVELS, "Niveaux", options=[label for _, label in automation.LEVELS],
             allowMultiple=True, defaultValue=[0, 1]))
+        self.add_advanced(QgsProcessingParameterString(
+            self.SELECTION, "Ne garder que ces identifiants (séparés par des points-virgules)", optional=True))
         self.addParameter(QgsProcessingParameterFeatureSink(
             self.OUTPUT, "Objets interrogeables", type=QgsProcessing.TypeVector))
         self.add_advanced(QgsProcessingParameterFeatureSink(
@@ -64,6 +67,13 @@ class ListObjects(common.Algorithm):
             feedback.pushWarning(f"{error.datastore_name} ({error.stage}) : {error.message}")
 
         items = automation.select_items(catalog.items, levels, wanted)
+        chosen = {part.strip() for part in self.parameterAsString(parameters, self.SELECTION, context).split(";")
+                  if part.strip()}
+        if chosen:
+            items = [item for item in items if item.item_id in chosen]
+            absent = len(chosen - {item.item_id for item in items})
+            if absent:
+                feedback.pushWarning(f"{absent} objet(s) demandé(s) n'existent plus ou ne sont plus accessibles.")
         if not items:
             feedback.pushWarning("Aucun objet ne correspond à ces niveaux et à ces entrepôts.")
         feedback.pushInfo(f"{len(items)} objet(s).")

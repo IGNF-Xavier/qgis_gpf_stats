@@ -1,73 +1,94 @@
 WEBVTT
 
-00:00:03.467 --> 00:00:08.000 line:92.5%
+00:00:03.467 --> 00:00:08.000 line:92.6%
 Le plugin affiche les statistiques d'usage de la Géoplateforme dans QGIS.
 
-00:00:08.000 --> 00:00:12.133 line:92.5%
+00:00:08.000 --> 00:00:11.333 line:92.6%
+À droite, une aide suit l'onglet que vous consultez.
+
+00:00:11.333 --> 00:00:14.867 line:92.6%
 Commencez par charger le catalogue depuis la plateforme.
 
-00:00:12.133 --> 00:00:21.267 line:92.5%
+00:00:14.867 --> 00:00:24.000 line:92.6%
 Choisissez les entrepôts à charger : moins il y en a, plus c'est rapide.
 
-00:00:21.267 --> 00:00:25.333 line:92.5%
-Vos objets sont chargés : entrepôts, offres, clés et permissions.
+00:00:24.000 --> 00:00:29.067 line:92.6%
+Les appels se font en arrière-plan : QGIS reste utilisable pendant le chargement.
 
-00:00:25.333 --> 00:00:29.533 line:92.5%
+00:00:29.067 --> 00:00:33.267 line:92.6%
 Côté producteur, les objets sont rangés par type puis par entrepôt.
 
-00:00:29.533 --> 00:00:35.333 line:92.5%
+00:00:33.267 --> 00:00:37.200 line:92.6%
+L'aide se replie d'un clic. Le bouton « Aide » la fait revenir.
+
+00:00:37.200 --> 00:00:43.000 line:92.6%
 Sélectionnez l'entrepôt sous « Offerings » pour prendre toutes ses offres d'un coup.
 
-00:00:35.333 --> 00:00:37.933 line:92.5%
+00:00:43.000 --> 00:00:45.600 line:92.6%
 Ouvrez le Dashboard.
 
-00:00:37.933 --> 00:00:43.200 line:92.5%
+00:00:45.600 --> 00:00:50.333 line:92.6%
 Un clic sur « Mois » interroge la plateforme pour le dernier mois complet.
 
-00:00:43.200 --> 00:00:48.600 line:92.5%
+00:00:50.333 --> 00:00:55.733 line:92.6%
 La synthèse compare la période à la précédente : requêtes, volume, moyenne par jour.
 
-00:00:48.600 --> 00:00:52.400 line:92.5%
+00:00:55.733 --> 00:00:59.533 line:92.6%
 Le graphique répartit les requêtes par jour et par service…
 
-00:00:52.400 --> 00:00:56.200 line:92.5%
+00:00:59.533 --> 00:01:03.333 line:92.6%
 … et à droite figure le classement des produits.
 
-00:00:56.200 --> 00:01:00.733 line:92.5%
+00:01:03.333 --> 00:01:07.867 line:92.6%
 Au-delà de 30 jours, un bandeau précise d'où vient le détail par produit.
 
-00:01:00.733 --> 00:01:04.333 line:92.5%
+00:01:07.867 --> 00:01:11.467 line:92.6%
 Semaine, trimestre et année fonctionnent de la même façon.
 
-00:01:04.333 --> 00:01:09.133 line:92.5%
+00:01:11.467 --> 00:01:15.733 line:92.6%
 Le contrôle de fiabilité vérifie les journées récentes, une par une.
 
-00:01:09.133 --> 00:01:13.067 line:92.5%
+00:01:15.733 --> 00:01:21.067 line:92.6%
 Basculez le graphique en volume transféré…
 
-00:01:13.067 --> 00:01:21.000 line:92.5%
+00:01:21.067 --> 00:01:26.867 line:92.6%
 … ou affichez les valeurs dans un tableau.
 
-00:01:21.000 --> 00:01:25.200 line:92.5%
+00:01:26.867 --> 00:01:32.867 line:92.6%
+L'onglet « Détails » reprend les résultats niveau par niveau.
+
+00:01:32.867 --> 00:01:37.067 line:92.6%
 Pour suivre votre propre consommation, allez dans « Consommateur ».
 
-00:01:25.200 --> 00:01:30.133 line:92.5%
+00:01:37.067 --> 00:01:42.000 line:92.6%
 « Ma consommation » est en tête de liste, suivie de vos clés et de leurs accès.
 
-00:01:30.133 --> 00:01:34.267 line:92.5%
+00:01:42.000 --> 00:01:45.133 line:92.6%
 Ajoutez-la à la sélection.
 
-00:01:34.267 --> 00:01:38.667 line:92.5%
+00:01:45.133 --> 00:01:49.400 line:92.6%
 De retour au Dashboard, demandez la semaine.
 
-00:01:38.667 --> 00:01:42.667 line:92.5%
+00:01:49.400 --> 00:01:52.867 line:92.6%
 La synthèse montre maintenant votre consommation.
 
-00:01:42.667 --> 00:01:47.733 line:92.5%
-Le choix en haut permet de revenir à vos données sans réinterroger la plateforme.
+00:01:52.867 --> 00:01:57.333 line:92.6%
+Le choix en haut revient à vos données sans réinterroger la plateforme.
 
-00:01:47.733 --> 00:01:51.067 line:92.5%
-Enfin, exportez les résultats.
+00:01:57.333 --> 00:02:00.667 line:92.6%
+Exportez les résultats dans un classeur Excel.
 
-00:01:51.067 --> 00:01:56.667 line:92.5%
-Le classeur Excel reprend les données de la période, avec ses graphiques.
+00:02:00.667 --> 00:02:05.467 line:92.6%
+Le classeur reprend les données de la période, avec ses graphiques.
+
+00:02:05.467 --> 00:02:10.533 line:92.6%
+L'onglet « Datastores » montre le stockage et les quotas de vos entrepôts.
+
+00:02:10.533 --> 00:02:15.733 line:92.6%
+Cochez un entrepôt, puis chargez son détail.
+
+00:02:15.733 --> 00:02:20.000 line:92.6%
+Une ligne en couleur signale un quota bientôt atteint.
+
+00:02:20.000 --> 00:02:24.667 line:92.6%
+Pour retrouver un réglage d'un clic, voyez la vidéo sur les configurations.

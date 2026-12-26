@@ -16,10 +16,11 @@ from .common import PROVIDER
 from .datastores import Datastores
 from .exports import ExportDatastores, ExportResults
 from .list_objects import ListObjects
+from .run_config import RunConfiguration
 from .usage_stats import UsageStats
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
-ALGORITHMS = (Datastores, ListObjects, UsageStats, ExportResults, ExportDatastores)
+ALGORITHMS = (Datastores, ListObjects, UsageStats, ExportResults, ExportDatastores, RunConfiguration)
 
 
 _registered = []  # Python destroys a provider nobody holds: its algorithms then fail

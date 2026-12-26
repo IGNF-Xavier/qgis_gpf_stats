@@ -1,9 +1,9 @@
-# Statistiques analytiques Géoplateforme — 7.7.0 — Guide utilisateur
+# Statistiques analytiques Géoplateforme — 7.8.0 — Guide utilisateur
 
 ## 1. Installation
 
 1. Dans QGIS : **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**.
-2. Sélectionnez `geoplateforme_usage_stats_plugin_7.7.0.zip`.
+2. Sélectionnez `geoplateforme_usage_stats_plugin_7.8.0.zip`.
 3. Activez l'extension. Un menu **Statistiques analytiques Géoplateforme** apparaît dans **Extensions**.
 
 Prérequis : QGIS 3.40 ou supérieur (testé sur 3.40.4). Aucune dépendance à installer séparément (voir `DEPENDANCES.md`).
@@ -12,7 +12,7 @@ La fenêtre principale n'est pas modale : vous pouvez continuer à utiliser QGIS
 
 ## 2. Configurer l'authentification
 
-**Extensions → Statistiques analytiques Géoplateforme → Configurer OAuth2…**
+Bouton **Connexion…** en haut de la fenêtre, ou **Extensions → Statistiques analytiques Géoplateforme → Configurer OAuth2…**
 
 **Méthode recommandée** : installez d'abord l'extension *Géoplateforme* pour QGIS, configurez votre authentification dans cette extension (elle crée une configuration OAuth2 dans le gestionnaire d'authentification de QGIS, par exemple `geoplateforme_cfg`), puis sélectionnez cette configuration ici. Le jeton est ainsi géré et renouvelé par QGIS, sans rien saisir dans ce plugin.
 
@@ -22,10 +22,10 @@ Sélectionnez la configuration d'authentification OAuth2 QGIS à utiliser pour i
 
 ## 3. Charger le catalogue
 
-Dans la fenêtre principale (**Ouvrir…**), trois boutons gèrent le catalogue :
+Dans la fenêtre principale (**Ouvrir…**), le bouton **Actualiser** et son menu (la petite flèche) gèrent le catalogue ; la date du dernier chargement s'affiche à côté.
 
-- **Actualiser depuis l'API** : affiche d'abord la liste (rapide) des datastores accessibles, pour choisir lesquels recharger — utile si votre compte appartient à de nombreuses communautés et que vous ne voulez pas attendre un chargement complet à chaque fois. Les permissions consommateur, elles, sont toujours actualisées. Le choix est mémorisé pour la prochaine fois. Le chargement lui-même s'affiche ensuite dans une fenêtre de progression qui montre l'étape en cours, le datastore traité, le nombre d'offerings/endpoints/permissions déjà récupérés, le temps écoulé et un bouton **Annuler**.
-- **Utiliser le cache** : réutilise le dernier catalogue chargé (stocké localement, horodaté). Un avertissement s'affiche si le cache a plus de 6 heures.
+- **Actualiser** : affiche d'abord la liste (rapide) des datastores accessibles, pour choisir lesquels recharger — utile si votre compte appartient à de nombreuses communautés et que vous ne voulez pas attendre un chargement complet à chaque fois. Les permissions consommateur, elles, sont toujours actualisées. Le choix est mémorisé pour la prochaine fois. Le chargement lui-même s'affiche ensuite dans une fenêtre de progression qui montre l'étape en cours, le datastore traité, le nombre d'offerings/endpoints/permissions déjà récupérés, le temps écoulé et un bouton **Annuler**.
+- **Reprendre le dernier chargement (sans réseau)** : réutilise le dernier catalogue chargé (stocké localement, horodaté). Un avertissement s'affiche si le cache a plus de 6 heures.
 - **Vider le cache** : supprime le cache local.
 
 Si un datastore échoue pendant le chargement, les autres continuent d'être traités ; un récapitulatif des erreurs s'affiche à la fin.
@@ -54,7 +54,7 @@ Deux onglets :
 
   Double-cliquer un objet le coche (préfixe `✓`, en gras) et l'ajoute à la liste de droite ; double-cliquer à nouveau (dans l'arbre ou dans la liste de droite) le retire. Les boutons `>>>` / `<<<` ne portent que sur ce qui est sélectionné (surligné) dans l'arbre ou la liste ; `>>` / `<<` portent sur tout ce qui est visible. La recherche filtre l'arbre en conservant la structure (une catégorie/datastore reste visible tant qu'au moins un de ses objets correspond) et porte aussi bien sur le nom, le datastore que sur le type de service. Le type de service (WFS, WMS-VECTOR, DOWNLOAD…) s'affiche entre crochets à côté du nom de chaque offering/endpoint/permission producteur, pour les distinguer sans avoir à survoler chacun. Les UUID restent en info-bulle.
 
-**Pourquoi autant d'endpoints ?** Un datastore peut avoir une dizaine d'endpoints (un par service technique possible : WMTS, WFS, CSW, téléchargement, itinéraire…) même si peu d'offres y sont réellement raccordées — chaque endpoint affiche son usage réel entre parenthèses, par exemple `(4/10 offre(s) raccordée(s))`. La case **« Masquer les endpoints sans offre raccordée (usage = 0) »**, au-dessus des onglets, permet de ne garder que les endpoints réellement utilisés. Voir aussi le **Glossaire** (bouton en bas de fenêtre) pour la définition complète.
+**Pourquoi autant d'endpoints ?** Un datastore peut avoir une dizaine d'endpoints (un par service technique possible : WMTS, WFS, CSW, téléchargement, itinéraire…) même si peu d'offres y sont réellement raccordées — chaque endpoint affiche son usage réel entre parenthèses, par exemple `(4/10 offre(s) raccordée(s))`. La case **« Masquer les endpoints sans offre raccordée (usage = 0) »**, sous la liste de l'onglet Producteur, permet de ne garder que les endpoints réellement utilisés. Voir aussi le **Glossaire…** (en bas du panneau d'aide) pour la définition complète.
 
 ### Dashboard
 
@@ -69,7 +69,7 @@ Ces niveaux se recouvrent (votre total contient vos clés, qui contiennent leurs
 
 ## 6. Choisir la période
 
-Préréglages : 7 derniers jours, 30 derniers jours, mois en cours, mois précédent, année en cours, 12 derniers mois, personnalisée. Le pas de temps du détail est choisi par l'API : **5 minutes** quand la période commence il y a moins de 30 jours environ, **un point par jour** au-delà. Le panneau indique lequel sera fourni. Une période longue qui va jusqu'à aujourd'hui est interrogée en deux fois : ses 29 derniers jours sont calculés à partir des données de 5 minutes, regroupées par jour.
+Préréglages : 7 derniers jours, 30 derniers jours, 12 derniers mois ; semaine, mois, trimestre ou année en cours ; dernière semaine, dernier mois, dernier trimestre ou dernière année complète ; dates choisies. Le pas de temps du détail est choisi par l'API : **5 minutes** quand la période commence il y a moins de 30 jours environ, **un point par jour** au-delà. Le panneau indique lequel sera fourni. Une période longue qui va jusqu'à aujourd'hui est interrogée en deux fois : ses 29 derniers jours sont calculés à partir des données de 5 minutes, regroupées par jour.
 
 ## 7. Interroger et lire les résultats
 
@@ -93,6 +93,8 @@ Ces graphiques suivent le filtre Groupe mais pas les filtres Datastore/Type de s
 
 Ces deux boutons (et le panneau Période dont ils dépendent) n'apparaissent que sur les onglets Consommateur, Producteur et Dashboard — ils exportent les résultats d'une interrogation, sans rapport avec l'onglet Datastores qui a son propre export (voir section 9).
 
+Les fichiers sont écrits en arrière-plan ; un message annonce la fin.
+
 - **Exporter CSV…** : choisissez un dossier et un préfixe ; le plugin écrit un fichier par angle d'analyse (synthèse, séries API brutes, séries analytiques, séries de groupes, contrôle de couverture, composition des groupes) — seuls les fichiers non vides sont écrits.
 - **Exporter XLSX analytique…** : classeur à 10 feuilles (Dashboard, Synthese, Series_API, Series_analytiques, Series_groupes, Controle_couverture, Groupes, Periode, Journal_erreurs, **Glossaire**), directement exploitable dans Excel, avec graphiques intégrés. La feuille Dashboard n'affiche un indicateur, un tableau ou un graphique « Top 15 » pour un niveau que si ce niveau fait partie de la sélection interrogée — pas d'offerings sélectionnées, pas de tableau « Top 15 offerings ».
 
@@ -102,9 +104,9 @@ Un exemple généré à partir de données synthétiques est fourni : `samples/s
 
 La boîte à outils de traitements propose, sous **Géoplateforme – statistiques**, les algorithmes du plugin et le modèle **Rapport des usages** : voir <https://ignf-xavier.github.io/qgis_gpf_stats/automatiser/>.
 
-## Glossaire
+## Aide et glossaire
 
-Le bouton **« Glossaire / Aide… »**, en bas de la fenêtre principale, ouvre une fenêtre non modale (elle reste ouverte pendant que vous continuez à utiliser le plugin) définissant offering, datastore, endpoint, permission producteur/consommateur, groupe utilisateur, niveau d'analyse, hits, volume transféré et les statuts de couverture. Le même contenu figure dans la feuille **Glossaire** de chaque export XLSX.
+Le panneau d'aide, à droite, suit l'onglet affiché ; le bouton **Aide** le replie ou le rouvre. Son bouton **Glossaire…** ouvre une fenêtre non modale (elle reste ouverte pendant que vous continuez à utiliser le plugin) définissant offering, datastore, endpoint, permission producteur/consommateur, groupe utilisateur, niveau d'analyse, hits, volume transféré et les statuts de couverture. Le même contenu figure dans la feuille **Glossaire** de chaque export XLSX.
 
 ## 9. Onglet Datastores
 
@@ -125,6 +127,12 @@ Le plugin distingue explicitement :
 
 Statuts possibles : `complete_coverage`, `partial_coverage`, `no_temporal_detail`, `no_usage`, `not_connected`, `error`. Chaque ligne de la feuille `Controle_couverture` porte une interprétation en français (`coverage_interpretation`).
 
-## 11. Migration depuis la version 6.1.0
+## 11. Enregistrer, relancer, partager
+
+**Enregistrer la configuration…**, sous la sélection, garde les objets, la période, le détail temporel et les options sous un nom. Une période relative est recalculée à chaque lancement ; des dates choisies restent fixes.
+
+Dans l'onglet **Mes configurations** : **Lancer** interroge aussitôt, **Modifier** recharge sans interroger (puis **Mettre à jour** ou **Enregistrer sous…**), un clic sur la carte la déplie, **⋯** permet d'exporter, renommer, dupliquer ou supprimer. **Exporter le fichier à partager…** et **Importer un fichier…** servent à transmettre un réglage ; vos clés et leurs accès n'y figurent pas. **Exporter en modèle Processing (.model3)…** produit un modèle dont la période et les dates restent modifiables.
+
+## 12. Migration depuis la version 6.1.0
 
 Vos groupes 6.1.0 sont repris automatiquement au premier chargement (voir `MIGRATION_6.1_VERS_7.0.md`) — aucune action requise.

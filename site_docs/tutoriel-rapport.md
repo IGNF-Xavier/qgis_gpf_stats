@@ -14,5 +14,9 @@ Quand **toutes** les offres d'un entrepôt sont sélectionnées, les chiffres pr
 
 5. **Exporter les résultats (XLSX)** enregistre les données de la période dans un classeur avec graphiques.
 
+## Le mois suivant
+
+Sous la sélection, réglez le préréglage sur **Dernier mois complet**, puis **Enregistrer la configuration…**. Le mois suivant, **Lancer** dans [Mes configurations](configurations.md) refait le même bilan sur le nouveau mois.
+
 !!! tip "Faites le bilan tôt"
     Le détail le plus fin n'est conservé que 30 jours par la plateforme. Établissez le rapport d'un mois dans les premiers jours du mois suivant.

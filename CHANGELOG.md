@@ -2,6 +2,24 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [7.8.0] - 2026-12-26
+
+### Ajouté
+- Onglet **Mes configurations** : enregistrer les objets, la période et le détail sous un nom ; **Lancer** ou **Modifier** ; chaque carte dépliée montre la période, les entrepôts, les services et les données concernées ; renommer, dupliquer, supprimer.
+- Partage d'une configuration par fichier (**Exporter le fichier à partager…**, **Importer un fichier…**), sans identifiant de connexion ni clé personnelle.
+- Export d'une configuration en **modèle Processing** (`.model3`), période et dates modifiables à l'exécution.
+- Algorithme **Lancer une configuration enregistrée** (`geoplateforme_stats:configuration`).
+- Périodes « Semaine en cours », « Trimestre en cours », « Année en cours », « 12 derniers mois ».
+- **Aide dépliable** à droite de la fenêtre, adaptée à l'onglet affiché.
+
+### Modifié
+- Les exports CSV et XLSX s'exécutent en arrière-plan, comme les chargements et les interrogations.
+- Haut de fenêtre réorganisé : **Actualiser** (cache dans son menu), date du chargement, **Composer les groupes…**, **Connexion…**, **Aide**. Le glossaire est dans le panneau d'aide.
+- Dans les modèles et les scripts, un premier et un dernier jour remplis remplacent la période, quelle qu'elle soit.
+
+### Corrigé
+- Avec le regroupement « Brut API », l'export Excel ou CSV échouait depuis la 7.7.0.
+
 ## [7.7.0] - 2026-12-25
 
 ### Ajouté

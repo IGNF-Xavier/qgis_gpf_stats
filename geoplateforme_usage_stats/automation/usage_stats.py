@@ -62,8 +62,8 @@ class UsageStats(common.Algorithm):
             self.INPUT, "Objets à interroger", types=[QgsProcessing.TypeVector]))
         self.addParameter(QgsProcessingParameterEnum(
             self.PERIOD, "Période", options=[label for _, label in automation.PERIODS], defaultValue=1))
-        for name, label in ((self.FIRST_DAY, "Premier jour (avec « Dates choisies »)"),
-                            (self.LAST_DAY, "Dernier jour (avec « Dates choisies »)")):
+        for name, label in ((self.FIRST_DAY, "Premier jour (facultatif : remplace la période)"),
+                            (self.LAST_DAY, "Dernier jour (facultatif : remplace la période)")):
             self.addParameter(QgsProcessingParameterDateTime(
                 name, label, type=QgsProcessingParameterDateTime.Date, optional=True))
         self.addParameter(QgsProcessingParameterEnum(
@@ -98,10 +98,11 @@ class UsageStats(common.Algorithm):
                 raise ValueError("« Début » et « Fin » doivent être deux dates ISO 8601.")
             key = "custom"
         else:
-            key = automation.PERIODS[self.parameterAsEnum(parameters, self.PERIOD, context)][0]
-            start, end = automation.period_range(
-                key, now, self._day(parameters, self.FIRST_DAY, context),
-                self._day(parameters, self.LAST_DAY, context))
+            first = self._day(parameters, self.FIRST_DAY, context)
+            last = self._day(parameters, self.LAST_DAY, context)
+            key = automation.effective_period(
+                automation.PERIODS[self.parameterAsEnum(parameters, self.PERIOD, context)][0], first, last)
+            start, end = automation.period_range(key, now, first, last)
         grain = automation.GRAINS[self.parameterAsEnum(parameters, self.GRAIN, context)][0]
         details = self.parameterAsBool(parameters, self.DETAILS, context)
         return build_period_config(key, start, end, details, grain, now), start

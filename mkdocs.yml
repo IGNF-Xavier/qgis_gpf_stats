@@ -44,6 +44,7 @@ nav:
       - Regrouper des offres: tutoriel-groupes.md
   - Guide:
       - Le dashboard: dashboard.md
+      - Mes configurations: configurations.md
       - Comprendre les chiffres: chiffres.md
       - Entrepôts: entrepots.md
       - Exports: exports.md

@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:03.467 --> 00:00:08.000 line:92.6%
+Choisissez les objets à suivre.
+
+00:00:08.000 --> 00:00:12.267 line:92.6%
+Réglez la période et le regroupement.
+
+00:00:12.267 --> 00:00:15.200 line:92.6%
+Puis enregistrez la configuration.
+
+00:00:15.200 --> 00:00:22.667 line:92.6%
+Donnez-lui un nom. La période « Dernier mois complet » sera recalculée à chaque lancement.
+
+00:00:22.667 --> 00:00:26.333 line:92.6%
+Elle rejoint la liste « Mes configurations ».
+
+00:00:26.333 --> 00:00:31.467 line:92.6%
+Dépliez une carte pour voir la période, les services et les données concernées.
+
+00:00:31.467 --> 00:00:35.867 line:92.6%
+« Lancer » recharge tous les paramètres et interroge la plateforme.
+
+00:00:35.867 --> 00:00:40.000 line:92.6%
+Les résultats sont dans le Dashboard.
+
+00:00:40.000 --> 00:00:44.733 line:92.6%
+« Modifier » recharge tout sans interroger.
+
+00:00:44.733 --> 00:00:49.267 line:92.6%
+Changez ce que vous voulez : la configuration est signalée « modifiée ».
+
+00:00:49.267 --> 00:00:52.600 line:92.6%
+Mettez-la à jour, ou enregistrez-en une autre à côté.
+
+00:00:52.600 --> 00:00:57.933 line:92.6%
+Une confirmation évite d'écraser un réglage par mégarde.
+
+00:00:57.933 --> 00:01:04.333 line:92.6%
+Pour la partager, exportez-la dans un fichier.
+
+00:01:04.333 --> 00:01:09.667 line:92.6%
+Le fichier ne contient ni identifiant de connexion, ni clé.
+
+00:01:09.667 --> 00:01:13.267 line:92.6%
+Chez la personne qui le reçoit : « Importer un fichier… ».
+
+00:01:13.267 --> 00:01:19.067 line:92.6%
+La configuration est ajoutée à sa liste, prête à être lancée.
+
+00:01:19.067 --> 00:01:24.800 line:92.6%
+Elle s'exporte aussi en modèle Processing (.model3), aux dates modifiables.
+
+00:01:24.800 --> 00:01:30.400 line:92.6%
+Rangé dans le dossier des modèles, proposé par défaut, il apparaît dans la boîte à outils.

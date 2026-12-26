@@ -7,6 +7,8 @@ Extension QGIS pour consulter et analyser les **statistiques d'usage de la Géop
 ## Fonctionnalités
 
 - **Synthèse** par semaine, mois, trimestre ou année, comparée à la période précédente.
+- **Mes configurations** : un réglage (objets, période, détail) enregistré sous un nom, relancé en un clic, partagé par fichier ou exporté en modèle Processing ([Mes configurations](https://ignf-xavier.github.io/qgis_gpf_stats/configurations/)).
+- **Aide dépliable** à droite, adaptée à l'onglet affiché.
 - **Algorithmes Processing** et modèle `rapport_des_usages.model3` pour refaire un rapport sans la fenêtre, qui les utilise elle-même ([Automatiser](https://ignf-xavier.github.io/qgis_gpf_stats/automatiser/)).
 - Compatible **QGIS 3.44 et 4.4**.
 - **Votre consommation** : total du compte, par clé et par accès ; **total par communauté** côté producteur.
@@ -14,10 +16,10 @@ Extension QGIS pour consulter et analyser les **statistiques d'usage de la Géop
   - *Consommateur* : les permissions dont vous bénéficiez (`/users/me/permissions`).
   - *Producteur* : les datastores auxquels vous avez accès, avec leurs offerings, endpoints et permissions.
 - **Catalogue navigable** : arborescence catégorie → datastore, recherche, double liste de sélection, UUID en info-bulle. Chaque endpoint indique son usage réel (`X/Y offres raccordées`).
-- **Onglet Datastores** : stockage utilisé/quota et endpoints disponibles pour chaque datastore accessible, chargés à la demande (par lot sélectionné). « Actualiser depuis l'API » propose aussi de choisir les datastores à recharger, pour éviter un rechargement complet sur un compte membre de nombreuses communautés.
+- **Onglet Datastores** : stockage utilisé/quota et endpoints disponibles pour chaque datastore accessible, chargés à la demande (par lot sélectionné). « Actualiser » propose aussi de choisir les datastores à recharger, pour éviter un rechargement complet sur un compte membre de nombreuses communautés.
 - **Groupes d'offres personnalisés** : composés localement, jamais figés dans le code ; une offre peut appartenir à plusieurs groupes, avec signalement des chevauchements.
-- **Traitements en tâche de fond** (`QgsTask`) : barre de progression, annulation, erreurs isolées par datastore ; le reste de QGIS reste utilisable pendant un chargement ou une interrogation.
-- **Période explicite** : préréglages (7 jours, 30 jours, mois, année…) ou dates personnalisées, détail au pas de 5 minutes sur les périodes récentes (journalier au-delà de 30 jours), regroupement jour / semaine / mois.
+- **Traitements en tâche de fond** (`QgsTask`), exports compris : barre de progression, annulation, erreurs isolées par datastore ; le reste de QGIS reste utilisable pendant un chargement ou une interrogation.
+- **Période explicite** : préréglages glissants (7 jours, 30 jours, 12 mois), en cours ou complets (semaine, mois, trimestre, année) ou dates personnalisées, détail au pas de 5 minutes sur les périodes récentes (journalier au-delà de 30 jours), regroupement jour / semaine / mois.
 - **Contrôle de couverture temporelle** : la période demandée, l'activité observée et l'absence d'activité sont distinguées (`complete_coverage`, `partial_coverage`, `no_temporal_detail`, `no_usage`, `not_connected`, `error`).
 - **Tableau de bord** : indicateurs et graphiques calculés sur **un seul niveau d'analyse à la fois** (offerings, endpoints, permissions ou groupes), pour ne jamais additionner des vues qui se recouvrent.
 - **Exports** : six fichiers CSV nommés et un classeur XLSX analytique (tableaux structurés, graphiques, glossaire) qui reste exploitable sans le plugin. Noms métier et UUID sont toujours conservés.
@@ -41,19 +43,20 @@ Le plus simple est de **passer par l'extension officielle « Géoplateforme » p
 
 1. Installez l'extension *Géoplateforme* depuis le gestionnaire d'extensions de QGIS.
 2. Configurez votre authentification dans cette extension (elle crée une configuration OAuth2 dans le gestionnaire d'authentification de QGIS, nommée par exemple `geoplateforme_cfg`).
-3. Dans *Statistiques analytiques Géoplateforme*, ouvrez **Configurer OAuth2…** et sélectionnez cette même configuration.
+3. Dans *Statistiques analytiques Géoplateforme*, cliquez sur **Connexion…** et sélectionnez cette même configuration.
 
 Le jeton est alors géré et renouvelé par QGIS, sans rien saisir dans ce plugin. Si un jeton expire, l'erreur 401/403 propose un accès direct à la configuration.
 
 ## Prise en main
 
-1. **Configurer OAuth2…** : choisissez la configuration d'authentification créée par l'extension *Géoplateforme* (voir ci-dessus).
-2. **Actualiser depuis l'API** pour charger le catalogue (ou **Utiliser le cache** hors connexion).
+1. **Connexion…** : choisissez la configuration d'authentification créée par l'extension *Géoplateforme* (voir ci-dessus).
+2. **Actualiser** pour charger le catalogue (hors connexion : la flèche du bouton, **Reprendre le dernier chargement**).
 3. Sélectionnez des objets dans les onglets *Consommateur* / *Producteur*, éventuellement via **Composer les groupes…**.
 4. Choisissez la période puis **Interroger la sélection**.
 5. Consultez l'onglet **Dashboard**, puis exportez en CSV ou XLSX.
+6. **Enregistrer la configuration…** garde le réglage pour le relancer depuis **Mes configurations**.
 
-Le bouton **Glossaire / Aide…** définit offering, datastore, endpoint, permission, groupe et niveau d'analyse. Guide complet : [docs/README_utilisateur.md](docs/README_utilisateur.md).
+Le bouton **Aide** ouvre ou replie le panneau d'aide ; son bouton **Glossaire…** définit offering, datastore, endpoint, permission, groupe et niveau d'analyse. Guide complet : [docs/README_utilisateur.md](docs/README_utilisateur.md).
 
 ## Organisation du dépôt
 
@@ -71,7 +74,7 @@ geoplateforme_usage_stats/   plugin QGIS (dossier à installer)
 tests/           tests unitaires pytest
 docs/            documentation utilisateur, développeur, architecture, routes API
 samples/         exemple de classeur XLSX généré à partir de données synthétiques
-tools/           génération de l'exemple et du modèle, empaquetage du ZIP
+tools/           génération de l'exemple et du modèle, vidéos et captures, empaquetage du ZIP
 ```
 
 ## Développement

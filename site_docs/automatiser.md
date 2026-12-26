@@ -5,7 +5,7 @@ Depuis la version 7.7.0, le plugin est bâti sur des **algorithmes Processing**.
 Vous les trouvez dans la **boîte à outils de traitements**, sous **Géoplateforme – statistiques**.
 
 !!! note "Avant la première exécution"
-    Choisissez une fois la connexion dans le plugin (**Configurer OAuth2…**). Les algorithmes et le modèle utilisent ce réglage ; aucun identifiant n'est enregistré dans le modèle.
+    Choisissez une fois la connexion dans le plugin (**Connexion…**). Les algorithmes et le modèle utilisent ce réglage ; aucun identifiant n'est enregistré dans le modèle.
 
 ## Le modèle « Rapport des usages »
 
@@ -19,8 +19,8 @@ Il enchaîne trois étapes : lister les objets, interroger les statistiques, éc
 |---|---|
 | **Entrepôt(s)** | noms séparés par des virgules ; vide pour tous (plus long) |
 | **Niveaux** | total de l'entrepôt et services par défaut ; offres, permissions, clés… au choix |
-| **Période** | dernière semaine, dernier mois, dernier trimestre ou dernière année complète, mois en cours, 7 ou 30 derniers jours, dates choisies |
-| **Premier et dernier jour** | seulement avec « Dates choisies » |
+| **Période** | dernière semaine, dernier mois, dernier trimestre ou dernière année complète ; semaine, mois, trimestre ou année en cours ; 7 ou 30 derniers jours, 12 derniers mois, dates choisies |
+| **Premier et dernier jour** | facultatifs : remplis, ils remplacent la période |
 
 | Résultat | Contenu |
 |---|---|
@@ -36,6 +36,22 @@ La période est calculée **à chaque exécution** : un modèle réglé sur « D
     Le total d'un entrepôt contient déjà ses services, et un service contient ses offres. N'additionnez pas des lignes de niveaux différents (colonne `kind`).
 
 Les jours sont comptés en temps universel. Voir aussi [Comprendre les chiffres](chiffres.md).
+
+## Rejouer un réglage de la fenêtre
+
+Deux façons de refaire, sans la fenêtre, ce que vous avez [enregistré](configurations.md) :
+
+**L'algorithme « Lancer une configuration enregistrée »** prend le nom d'une configuration, ou le fichier qu'on vous a transmis. La période et les deux jours sont facultatifs : vides, ceux de la configuration s'appliquent. Les résultats sont les mêmes que ci-dessus, avec un classeur Excel si vous indiquez un fichier.
+
+**Le modèle exporté** (**⋯ → Exporter en modèle Processing (.model3)…**) contient les objets ; seules la période, les dates et les sorties sont demandées. Il ne dépend plus de la configuration : la renommer ou la supprimer ne le change pas. Les groupes y sont remplacés par les offres qu'ils contenaient à l'export.
+
+```python
+processing.run("geoplateforme_stats:configuration", {
+    "CONFIGURATION": "Rapport mensuel",
+    "RESULTATS": "C:/rapports/bilan.csv",
+    "XLSX": "C:/rapports/usages.xlsx",
+})
+```
 
 ## Depuis la console Python
 
@@ -71,6 +87,7 @@ Exemple : pour ne garder que les offres WFS, réglez **Niveaux** sur « Offres �
 | Algorithme (identifiant) | Entrée | Sortie |
 |---|---|---|
 | Lister les objets interrogeables (`geoplateforme_stats:objets`) | entrepôts, niveaux | table des objets |
+| Lancer une configuration enregistrée (`geoplateforme_stats:configuration`) | nom ou fichier, période facultative | bilan par objet, série, classeur Excel |
 | Statistiques d'usage (`geoplateforme_stats:statistiques`) | table des objets, période | bilan par objet, série, détail fourni par la plateforme |
 | Exporter les résultats (`geoplateforme_stats:exporter`) | bilan, détail | classeur Excel, fichiers CSV |
 | Lister les entrepôts et leur stockage (`geoplateforme_stats:entrepots`) | entrepôts | entrepôts, stockage, services |

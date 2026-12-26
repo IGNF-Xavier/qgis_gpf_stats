@@ -167,5 +167,12 @@ class DualSelector(QWidget):
     def _remove_all(self) -> None:
         self._move(self.selected.list, self.available.list, [self.selected.list.item(i) for i in range(self.selected.list.count())])
 
+    def select(self, item_ids: set) -> None:
+        """Replaces the selection by the loaded objects among ``item_ids``."""
+        self._remove_all()
+        self._move(self.available.list, self.selected.list, [
+            self.available.list.item(i) for i in range(self.available.list.count())
+            if self.available.list.item(i).data(Qt.ItemDataRole.UserRole).item_id in item_ids])
+
     def selected_items(self) -> list:
         return [self.selected.list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.selected.list.count())]

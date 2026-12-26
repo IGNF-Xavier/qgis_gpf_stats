@@ -4,9 +4,9 @@ En cinq minutes : charger vos objets, en choisir, lire la synthèse.
 
 ## 1. Charger le catalogue
 
-Cliquez sur **Actualiser depuis l'API**. Le plugin liste vos entrepôts : cochez seulement ceux qui vous intéressent, le chargement sera d'autant plus rapide.
+Cliquez sur **Actualiser**. Le plugin liste vos entrepôts : cochez seulement ceux qui vous intéressent, le chargement sera d'autant plus rapide.
 
-Les fois suivantes, **Utiliser le cache** recharge la liste sans interroger la plateforme.
+Les fois suivantes, la petite flèche du bouton propose **Reprendre le dernier chargement (sans réseau)**.
 
 ## 2. Choisir des objets
 
@@ -24,3 +24,7 @@ Ouvrez l'onglet **Dashboard** et cliquez sur **Semaine**, **Mois**, **Trimestre*
 ## 4. Lire
 
 La synthèse donne les chiffres clés, la répartition par jour et par service, et le classement des produits. Le sous-onglet **Détails** permet de filtrer et de creuser.
+
+## 5. Garder le réglage
+
+Sous la sélection, **Enregistrer la configuration…** le range dans [Mes configurations](configurations.md) : la prochaine fois, **Lancer** suffit.

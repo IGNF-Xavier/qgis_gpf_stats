@@ -97,3 +97,11 @@ def test_series_adds_points_per_object_only():
                for name in ("a", "b")]
     rows = automation.series_rows(results, "day")
     assert [(r["item_id"], r["hits"], r["data_transfer"]) for r in rows] == [("user_total:a", 4, 40), ("user_total:b", 4, 40)]
+
+
+def test_filled_days_replace_the_period():
+    assert automation.effective_period("last_month", None, None) == "last_month"
+    assert automation.effective_period("last_month", date(2026, 12, 1), date(2026, 12, 5)) == "custom"
+    with pytest.raises(ValueError, match="premier et le dernier"):
+        automation.period_range(automation.effective_period("last_month", date(2026, 12, 1), None), NOW,
+                                date(2026, 12, 1), None)

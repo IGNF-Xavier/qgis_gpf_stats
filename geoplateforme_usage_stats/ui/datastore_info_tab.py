@@ -41,10 +41,12 @@ class DatastoreInfoTab(QWidget):
         self._infos_by_id: dict = {}
 
         root = QVBoxLayout(self)
-        root.addWidget(QLabel(
+        intro = QLabel(
             "Le détail (stockage, endpoints) est chargé à la demande, datastore par datastore : "
             "chaque appel peut prendre jusqu'à 30 secondes. Cochez uniquement ce qui vous intéresse."
-        ))
+        )
+        intro.setWordWrap(True)  # one long line would set the window's minimum width
+        root.addWidget(intro)
 
         top_row = QHBoxLayout()
         self.btn_refresh_list = QPushButton("Actualiser la liste des datastores")

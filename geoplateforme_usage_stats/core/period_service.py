@@ -13,16 +13,6 @@ from typing import Optional
 
 from .models import PeriodConfig
 
-PRESETS = (
-    ("last7", "7 derniers jours"),
-    ("last30", "30 derniers jours"),
-    ("current_month", "Mois en cours"),
-    ("previous_month", "Mois précédent"),
-    ("current_year", "Année en cours"),
-    ("last12months", "12 derniers mois"),
-    ("custom", "Période personnalisée"),
-)
-
 GRAIN_CHOICES = (
     ("auto", "Automatique"),
     ("raw", "Brut API"),

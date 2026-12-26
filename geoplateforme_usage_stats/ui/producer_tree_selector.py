@@ -329,5 +329,11 @@ class ProducerTreeSelector(QWidget):
             item.setHidden(bool(needle and needle not in item.text().casefold()))
 
     # -- public API matching DualSelector ------------------------------------
+    def select(self, item_ids: set) -> None:
+        """Replaces the selection by the loaded objects among ``item_ids``."""
+        self._remove_all()
+        self._set_selected([leaf.data(0, Qt.ItemDataRole.UserRole)
+                            for item_id, leaf in self._leaf_items.items() if item_id in item_ids], True)
+
     def selected_items(self) -> list:
         return list(self._selected_by_id.values())

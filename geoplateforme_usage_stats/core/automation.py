@@ -33,7 +33,17 @@ PERIODS = (
     ("last7", "7 derniers jours"),
     ("last30", "30 derniers jours"),
     ("custom", "Dates choisies"),
+    ("current_week", "Semaine en cours"),
+    ("current_quarter", "Trimestre en cours"),
+    ("current_year", "Année en cours"),
+    ("last12months", "12 derniers mois"),
 )
+# Periods that are a calendar view of the window: (view, offset).
+CALENDAR = {
+    "last_week": ("week", -1), "last_month": ("month", -1), "last_quarter": ("quarter", -1),
+    "last_year": ("year", -1), "current_week": ("week", 0), "current_month": ("month", 0),
+    "current_quarter": ("quarter", 0), "current_year": ("year", 0),
+}
 LEVELS = (
     (COMMUNITY, "Total de l'entrepôt"),
     (ENDPOINT, "Services (endpoints)"),
@@ -44,23 +54,27 @@ LEVELS = (
     (KEY_ACCESS, "Accès de mes clés"),
     (CONSUMER_PERMISSION, "Permissions reçues (consommateur)"),
 )
-GRAINS = (("auto", "Automatique"), ("day", "Jour"), ("week", "Semaine"), ("month", "Mois"))
+GRAINS = (("auto", "Automatique"), ("day", "Jour"), ("week", "Semaine"), ("month", "Mois"), ("raw", "Brut API"))
 PRODUCER_LEVELS = frozenset({COMMUNITY, ENDPOINT, OFFERING, PRODUCER_PERMISSION})
+
+
+def effective_period(key: str, first_day: Optional[date], last_day: Optional[date]) -> str:
+    """Days that are filled in replace the period, whatever it says: typing
+    other dates is enough to change them."""
+    return "custom" if first_day or last_day else key
 
 
 def period_range(key: str, now: datetime, first_day: Optional[date] = None,
                  last_day: Optional[date] = None) -> tuple[datetime, datetime]:
     """Start and end, in universal time, of one of the ``PERIODS``."""
-    views = {"last_week": ("week", -1), "last_month": ("month", -1), "last_quarter": ("quarter", -1),
-             "last_year": ("year", -1), "current_month": ("month", 0)}
-    if key in views:
-        return view_range(*views[key], now)
-    if key in ("last7", "last30"):
+    if key in CALENDAR:
+        return view_range(*CALENDAR[key], now)
+    if key in ("last7", "last30", "last12months"):
         return compute_preset_range(key, now)
     if key != "custom":
         raise ValueError(f"Période inconnue : {key}")
     if first_day is None or last_day is None:
-        raise ValueError("Avec « Dates choisies », renseignez le premier et le dernier jour.")
+        raise ValueError("Renseignez le premier et le dernier jour.")
     if last_day < first_day:
         raise ValueError("Le dernier jour précède le premier.")
     start = datetime.combine(first_day, time.min, tzinfo=timezone.utc)
