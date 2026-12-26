@@ -551,6 +551,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../configurations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mes configurations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../chiffres/" class="md-nav__link">
         
   
@@ -706,6 +734,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rejouer-un-reglage-de-la-fenetre" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rejouer un réglage de la fenêtre
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#depuis-la-console-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -819,6 +858,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rejouer-un-reglage-de-la-fenetre" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rejouer un réglage de la fenêtre
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#depuis-la-console-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -876,7 +926,7 @@
 <p>Vous les trouvez dans la <strong>boîte à outils de traitements</strong>, sous <strong>Géoplateforme – statistiques</strong>.</p>
 <div class="admonition note">
 <p class="admonition-title">Avant la première exécution</p>
-<p>Choisissez une fois la connexion dans le plugin (<strong>Configurer OAuth2…</strong>). Les algorithmes et le modèle utilisent ce réglage ; aucun identifiant n'est enregistré dans le modèle.</p>
+<p>Choisissez une fois la connexion dans le plugin (<strong>Connexion…</strong>). Les algorithmes et le modèle utilisent ce réglage ; aucun identifiant n'est enregistré dans le modèle.</p>
 </div>
 <h2 id="le-modele-rapport-des-usages">Le modèle « Rapport des usages »<a class="headerlink" href="#le-modele-rapport-des-usages" title="Permanent link">&para;</a></h2>
 <p>Il enchaîne trois étapes : lister les objets, interroger les statistiques, écrire le classeur Excel.</p>
@@ -900,11 +950,11 @@
 </tr>
 <tr>
 <td><strong>Période</strong></td>
-<td>dernière semaine, dernier mois, dernier trimestre ou dernière année complète, mois en cours, 7 ou 30 derniers jours, dates choisies</td>
+<td>dernière semaine, dernier mois, dernier trimestre ou dernière année complète ; semaine, mois, trimestre ou année en cours ; 7 ou 30 derniers jours, 12 derniers mois, dates choisies</td>
 </tr>
 <tr>
 <td><strong>Premier et dernier jour</strong></td>
-<td>seulement avec « Dates choisies »</td>
+<td>facultatifs : remplis, ils remplacent la période</td>
 </tr>
 </tbody>
 </table>
@@ -937,6 +987,16 @@
 <p>Le total d'un entrepôt contient déjà ses services, et un service contient ses offres. N'additionnez pas des lignes de niveaux différents (colonne <code>kind</code>).</p>
 </div>
 <p>Les jours sont comptés en temps universel. Voir aussi <a href="../chiffres/">Comprendre les chiffres</a>.</p>
+<h2 id="rejouer-un-reglage-de-la-fenetre">Rejouer un réglage de la fenêtre<a class="headerlink" href="#rejouer-un-reglage-de-la-fenetre" title="Permanent link">&para;</a></h2>
+<p>Deux façons de refaire, sans la fenêtre, ce que vous avez <a href="../configurations/">enregistré</a> :</p>
+<p><strong>L'algorithme « Lancer une configuration enregistrée »</strong> prend le nom d'une configuration, ou le fichier qu'on vous a transmis. La période et les deux jours sont facultatifs : vides, ceux de la configuration s'appliquent. Les résultats sont les mêmes que ci-dessus, avec un classeur Excel si vous indiquez un fichier.</p>
+<p><strong>Le modèle exporté</strong> (<strong>⋯ → Exporter en modèle Processing (.model3)…</strong>) contient les objets ; seules la période, les dates et les sorties sont demandées. Il ne dépend plus de la configuration : la renommer ou la supprimer ne le change pas. Les groupes y sont remplacés par les offres qu'ils contenaient à l'export.</p>
+<pre><code class="language-python">processing.run(&quot;geoplateforme_stats:configuration&quot;, {
+    &quot;CONFIGURATION&quot;: &quot;Rapport mensuel&quot;,
+    &quot;RESULTATS&quot;: &quot;C:/rapports/bilan.csv&quot;,
+    &quot;XLSX&quot;: &quot;C:/rapports/usages.xlsx&quot;,
+})
+</code></pre>
 <h2 id="depuis-la-console-python">Depuis la console Python<a class="headerlink" href="#depuis-la-console-python" title="Permanent link">&para;</a></h2>
 <pre><code class="language-python">import processing
 
@@ -973,6 +1033,11 @@ processing.run(&quot;geoplateforme_stats:Rapport des usages&quot;, {
 <td>Lister les objets interrogeables (<code>geoplateforme_stats:objets</code>)</td>
 <td>entrepôts, niveaux</td>
 <td>table des objets</td>
+</tr>
+<tr>
+<td>Lancer une configuration enregistrée (<code>geoplateforme_stats:configuration</code>)</td>
+<td>nom ou fichier, période facultative</td>
+<td>bilan par objet, série, classeur Excel</td>
 </tr>
 <tr>
 <td>Statistiques d'usage (<code>geoplateforme_stats:statistiques</code>)</td>
