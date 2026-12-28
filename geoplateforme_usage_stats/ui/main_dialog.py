@@ -115,7 +115,7 @@ class MainDialog(QDialog):
         self._active_task = None
         self._active_dialog = None
 
-        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.8.0")
+        self.setWindowTitle("Statistiques analytiques Géoplateforme 7.8.1")
         self.resize(1500, 980)
         root = QVBoxLayout(self)
 

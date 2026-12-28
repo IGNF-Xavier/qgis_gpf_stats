@@ -46,6 +46,7 @@ OTHER_SERVICES = "Autres"
 ROLLUP_AGE = timedelta(days=30)
 FINE_DAYS = 29
 RELIABILITY_TOLERANCE = 0.01
+STRIP_DAYS = 31  # cells of the reliability strip, at most
 
 
 def _midnight(value: datetime) -> datetime:
@@ -174,9 +175,35 @@ def checkable_days(start: str, end: str, now: datetime) -> list[str]:
     return days
 
 
-def reliability(results: list, rollups: dict, days: list[str]) -> list[tuple[str, int, int, bool]]:
-    """(day, hits from 5-minute data, hits in the daily rollup, consistent?) summed
-    over the offerings whose rollup could be read."""
+def strip_days(start: str, end: str) -> list[str]:
+    """Every day the period touches, the latest ones when it is long."""
+    first, last = parse_iso(start), parse_iso(end)
+    if first is None or last is None:
+        return []
+    day, days = _midnight(first), []
+    while day <= last:
+        days.append(day.date().isoformat())
+        day += timedelta(days=1)
+    return days[-STRIP_DAYS:]
+
+
+def _unchecked_reason(day: str, start: str, end: str, now: datetime) -> str:
+    midnight = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+    if midnight > _midnight(now) - timedelta(days=2):
+        return "Trop récent : la plateforme n'a pas fini de calculer le cumul journalier"
+    if midnight < _midnight(now) - timedelta(days=FINE_DAYS):
+        return "Plus de 30 jours : le détail de 5 minutes n'existe plus"
+    return "Journée incomplète dans la période"
+
+
+def reliability(results: list, rollups: dict, days: list[str], shown: Optional[list[str]] = None,
+                reason=None) -> list[tuple[str, int, int, Optional[bool], str]]:
+    """(day, hits from 5-minute data, hits in the daily rollup, consistent?, why
+    not checked) for every day of ``shown``, summed over the offerings whose
+    rollup could be read. Days outside ``days`` cannot be checked: ``None``."""
+    shown = days if shown is None else shown
+    if not days or not any(result.item.item_id in rollups for result in results):
+        return []
     fine = dict.fromkeys(days, 0)
     rolled = dict.fromkeys(days, 0)
     for result in results:
@@ -191,9 +218,9 @@ def reliability(results: list, rollups: dict, days: list[str]) -> list[tuple[str
             if day in rolled:
                 rolled[day] += hits
     return [
-        (day, fine[day], rolled[day], abs(fine[day] - rolled[day]) <= fine[day] * RELIABILITY_TOLERANCE)
-        for day in days
-        if fine[day] or rolled[day]
+        (day, fine[day], rolled[day], abs(fine[day] - rolled[day]) <= fine[day] * RELIABILITY_TOLERANCE, "")
+        if day in fine else (day, 0, 0, None, reason(day) if reason else "")
+        for day in shown
     ]
 
 
@@ -318,11 +345,14 @@ def build_summary(results: list, references: list, previous: dict, rollups: dict
 
     if period.details_requested and rollups:
         days = checkable_days(period.requested_start, period.requested_end, now)
-        summary.reliability = reliability(offerings, rollups, days)
-    bad = sum(1 for row in summary.reliability if not row[3])
+        summary.reliability = reliability(
+            offerings, rollups, days, strip_days(period.requested_start, period.requested_end),
+            lambda day: _unchecked_reason(day, period.requested_start, period.requested_end, now))
+    checked = sum(1 for row in summary.reliability if row[3] is not None)
+    bad = sum(1 for row in summary.reliability if row[3] is False)
     if bad:
         summary.warning = (f"Agrégats journaliers par offre différents des données de 5 minutes {bad} jour(s) sur "
-                           f"{len(summary.reliability)}. Les chiffres récents sont calculés à partir des "
+                           f"{checked} vérifié(s). Les chiffres récents sont calculés à partir des "
                            "données de 5 minutes.")
     if old and level == COMMUNITY and offerings:
         summary.warning = (summary.warning + " " if summary.warning else "") + (

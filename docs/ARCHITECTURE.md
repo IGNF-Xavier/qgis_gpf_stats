@@ -1,4 +1,4 @@
-# Architecture — 7.8.0
+# Architecture — 7.8.1
 
 ## Objectif de la réécriture
 

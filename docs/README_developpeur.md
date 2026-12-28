@@ -1,4 +1,4 @@
-# Guide développeur — 7.8.0
+# Guide développeur — 7.8.1
 
 ## Arborescence des sources
 

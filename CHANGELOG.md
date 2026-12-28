@@ -2,6 +2,11 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [7.8.1] - 2026-12-28
+
+### Corrigé
+- Contrôle de fiabilité de la synthèse : chaque jour de la période a sa case, datée. Un jour qui ne peut pas être vérifié (trop récent, incomplet ou de plus de 30 jours) est grisé au lieu d'être retiré.
+
 ## [7.8.0] - 2026-12-26
 
 ### Ajouté

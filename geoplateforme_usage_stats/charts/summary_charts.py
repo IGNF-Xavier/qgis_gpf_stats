@@ -3,6 +3,8 @@ they work on any stock QGIS (Qt 5 and Qt 6). Text and surfaces follow the
 QGIS theme; details come as tooltips."""
 from __future__ import annotations
 
+import math
+
 from qgis.PyQt.QtCore import QPoint, QRectF, Qt
 from qgis.PyQt.QtGui import QColor, QPainter, QPalette
 from qgis.PyQt.QtWidgets import QSizePolicy, QToolTip, QWidget
@@ -15,6 +17,7 @@ SERVICE_COLORS = {
 }
 GOOD_COLOR = "#0a8a1f"
 BAD_COLOR = "#dc3c3d"
+UNKNOWN_COLOR = "#8a8a8a"
 
 
 def service_color(name: str) -> QColor:
@@ -169,11 +172,12 @@ class HorizontalBars(_Chart):
 
 
 class DayStrip(_Chart):
-    """One cell per day: ✓ consistent, ✕ rollup differs from the 5-minute data."""
+    """One dated cell per day: ✓ consistent, ✕ rollup differs from the 5-minute
+    data, – not checkable."""
 
     def __init__(self, parent=None):
-        super().__init__(40, parent)
-        self._days: list = []  # (day, fine, rolled, consistent)
+        super().__init__(58, parent)
+        self._days: list = []  # (day, fine, rolled, consistent, why not checked)
 
     def set_data(self, days: list) -> None:
         self._days = days
@@ -186,9 +190,10 @@ class DayStrip(_Chart):
         if not self._days:
             return
         slot = self.width() / len(self._days)
-        for i, (day, fine, rolled, ok) in enumerate(self._days):
+        every = max(1, math.ceil(38 / slot))  # one date out of ``every`` when narrow
+        for i, (day, fine, rolled, ok, reason) in enumerate(self._days):
             cell = QRectF(i * slot + 1, 2, max(3.0, slot - 2), 34)
-            color = QColor(GOOD_COLOR if ok else BAD_COLOR)
+            color = QColor(UNKNOWN_COLOR if ok is None else GOOD_COLOR if ok else BAD_COLOR)
             fill = QColor(color)
             fill.setAlpha(45)
             painter.setPen(color)
@@ -196,7 +201,14 @@ class DayStrip(_Chart):
             painter.drawRoundedRect(cell, 4, 4)
             if slot >= 14:
                 painter.setPen(self._text_color())
-                painter.drawText(cell, Qt.AlignmentFlag.AlignCenter, "✓" if ok else "✕")
+                painter.drawText(cell, Qt.AlignmentFlag.AlignCenter,
+                                 "–" if ok is None else "✓" if ok else "✕")
+            date = f"{day[8:10]}/{day[5:7]}"
+            if (len(self._days) - 1 - i) % every == 0:  # the last day is always dated
+                painter.setPen(self._text_color())
+                centre = min(max(i * slot + slot / 2, 20), self.width() - 20)
+                painter.drawText(QRectF(centre - 20, 39, 40, 17), Qt.AlignmentFlag.AlignCenter, date)
             share = f" ({100 * rolled / fine:.0f} %)" if fine else ""
-            self._hits.append((cell, f"{day[8:10]}/{day[5:7]}\nDonnées 5 min : {fr_int(fine)}\n"
-                                     f"Agrégat journalier : {fr_int(rolled)}{share}"))
+            detail = (reason if ok is None else
+                      f"Données 5 min : {fr_int(fine)}\nAgrégat journalier : {fr_int(rolled)}{share}")
+            self._hits.append((cell, f"{date}\n{detail}"))

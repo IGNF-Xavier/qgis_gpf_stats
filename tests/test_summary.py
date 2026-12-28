@@ -65,6 +65,22 @@ def test_summary_headline_split_share_and_reliability():
     assert "1 jour(s) sur 2" in summary.warning
 
 
+def test_every_day_of_the_week_has_its_cell_even_when_it_cannot_be_checked():
+    offering = _result(OFFERING, "off", 5, [("2026-12-18", 5)])
+    period = PeriodConfig("custom", "2026-12-17T00:00:00.000Z", "2026-12-23T23:59:59.999Z", 7, True, True, "day")
+    summary = ss.build_summary([offering], [], {}, {offering.item.item_id: {"2026-12-18": 5}}, period, [], now=NOW)
+    days = [row[0] for row in summary.reliability]
+    assert days == [f"2026-12-{d}" for d in range(17, 24)]
+    # no activity is consistent; yesterday's rollup is not ready yet
+    assert [row[3] for row in summary.reliability] == [True] * 6 + [None]
+    assert "Trop récent" in summary.reliability[-1][4]
+
+
+def test_the_strip_of_a_long_period_keeps_its_latest_days():
+    days = ss.strip_days("2026-10-01T00:00:00.000Z", "2026-12-23T23:59:59.999Z")
+    assert len(days) == 31 and days[-1] == "2026-12-23" and days[0] == "2026-11-23"
+
+
 def test_old_offering_comparison_is_not_shown():
     offering = _result(OFFERING, "off", 10)
     period = PeriodConfig("custom", "2026-09-01T00:00:00.000Z", "2026-09-30T23:59:59.999Z", 29, True, False, "day")

@@ -192,7 +192,7 @@ class SummaryWidget(QScrollArea):
         content.addLayout(middle)
 
         self.reliability_card, reliability_layout = _card("Contrôle de fiabilité : agrégats journaliers par offre")
-        reliability_layout.addWidget(QLabel("✓ cohérent avec les données de 5 minutes · ✕ écart de plus de 1 %"))
+        reliability_layout.addWidget(QLabel("✓ cohérent avec les données de 5 minutes · ✕ écart de plus de 1 % · – pas vérifiable (survolez la case)"))
         self.strip = DayStrip()
         reliability_layout.addWidget(self.strip)
         content.addWidget(self.reliability_card)

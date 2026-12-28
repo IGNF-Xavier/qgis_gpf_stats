@@ -22,7 +22,7 @@ La plateforme choisit la finesse du détail selon l'ancienneté de la date de d�
 
 ## Contrôle de fiabilité
 
-Pour les journées récentes, le plugin compare les données de 5 minutes et les agrégats journaliers des offres. Une journée est marquée ✕ quand ils diffèrent de plus de 1 %.
+Pour les journées récentes, le plugin compare les données de 5 minutes et les agrégats journaliers des offres. Chaque jour de la période a sa case, datée : ✓ quand les deux concordent, ✕ quand ils diffèrent de plus de 1 %, – quand la comparaison n'est pas possible (les deux derniers jours, pas encore cumulés ; une journée incomplète ; un jour de plus de 30 jours). Survolez une case pour voir les valeurs ou la raison. Sur une longue période, seuls les 31 derniers jours sont affichés.
 
 Au-delà de 30 jours, ce contrôle n'est plus possible : préférez alors les totaux des communautés et des endpoints.
 
