@@ -4,6 +4,10 @@ Extension QGIS pour consulter et analyser les **statistiques d'usage de la Géop
 
 ![Licence GPL v3](https://img.shields.io/badge/licence-GPL%20v3-blue) ![QGIS 3.40+](https://img.shields.io/badge/QGIS-3.40%2B-green)
 
+![La synthèse d'une semaine : requêtes, volume, répartition par jour et par service, classement des produits et contrôle de fiabilité](site_docs/images/synthese-semaine.png)
+
+*La synthèse d'une semaine (données fictives). Plus d'écrans et deux vidéos dans la [documentation](https://ignf-xavier.github.io/qgis_gpf_stats/).*
+
 ## Fonctionnalités
 
 - **Synthèse** par semaine, mois, trimestre ou année, comparée à la période précédente.

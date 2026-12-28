@@ -502,6 +502,7 @@ def tour():
         camera.hold(3.5)
     camera.say("Semaine, trimestre et année fonctionnent de la même façon.")
     press(summary.view_buttons["week"], 2.0)
+    shot("synthese-semaine")  # README
     camera.say("Le contrôle de fiabilité vérifie les journées récentes, une par une.")
     camera.point(summary.strip)
     camera.hold(3.5)
